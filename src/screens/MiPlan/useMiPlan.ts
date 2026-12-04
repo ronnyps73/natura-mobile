@@ -5,16 +5,9 @@ import { iaService } from '../../services/iaService';
 import { datosPreviosDesdePlan, formatearFecha, tituloDePlan } from '../../utils/planes';
 import { borrarPlanDiarioDelPlan, resumenDeHoy } from '../../services/planDiarioService';
 import type { ResumenHoy } from '../../services/planDiarioService';
+import type { ResumenPlan as ResumenPlanApi } from '../../types/recomendacion';
 
-export type ResumenPlan = {
-  id: string;
-  fecha: string;
-  diagnosticos: string[];
-  sintomas: number;
-  habitos: number;
-  remedio: string | null;
-  ejercicio: string | null;
-};
+export type ResumenPlan = ResumenPlanApi;
 
 function esErrorDeSesion(mensaje: string) {
   return /token|acceso denegado|no autenticado|usuario no encontrado/i.test(mensaje || '');

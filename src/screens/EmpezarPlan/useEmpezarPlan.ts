@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import {
   MAX_TOMAS,
@@ -16,6 +15,7 @@ import {
 } from '../../utils/planDiario';
 import type { PlanDiario } from '../../utils/planDiario';
 import { guardarPlanDiario, obtenerPlanDiario } from '../../services/planDiarioService';
+import { storage } from '../../storage/storage';
 import {
   abrirAjustesDeAlarmas,
   alarmasExactasHayQueActivar,
@@ -138,8 +138,8 @@ export default function useEmpezarPlan(route: any) {
       let mostrarAlarmas = false;
       if (conRecordatorios && alarmasExactasHayQueActivar) {
         try {
-          mostrarAlarmas = !(await AsyncStorage.getItem(AVISO_ALARMAS_MOSTRADO));
-          if (mostrarAlarmas) await AsyncStorage.setItem(AVISO_ALARMAS_MOSTRADO, '1');
+          mostrarAlarmas = !(await storage.get(AVISO_ALARMAS_MOSTRADO));
+          if (mostrarAlarmas) await storage.set(AVISO_ALARMAS_MOSTRADO, '1');
         } catch {
           mostrarAlarmas = false;
         }

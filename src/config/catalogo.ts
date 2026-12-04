@@ -42,31 +42,45 @@ function listaDeTextos(valor: unknown): string[] {
     .slice(0, MAX_ITEMS);
 }
 
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
 // Revisa la respuesta del servidor y la deja con la forma que usa la app.
 // Devuelve null si no sirve (y entonces se usan las listas de la app).
-export function catalogoDesdeRespuesta(datos: any): Catalogo | null {
-  if (!datos || typeof datos !== 'object' || !Array.isArray(datos.diagnosticos)) return null;
-  const generales = datos.generales && typeof datos.generales === 'object' ? datos.generales : {};
+export function catalogoDesdeRespuesta(datos: unknown): Catalogo | null {
+  if (!esRegistro(datos) || !Array.isArray(datos.diagnosticos)) return null;
+  const generales = esRegistro(datos.generales) ? datos.generales : {};
 
   const diagnosticos: Record<string, DiagnosticoCatalogo> = {};
   let emocionesDelServidor = false;
-  datos.diagnosticos.forEach((d: any) => {
-    if (!d || typeof d.clave !== 'string' || !d.clave.trim()) return;
-    if (Array.isArray(d.emociones)) emocionesDelServidor = true;
-    diagnosticos[d.clave.trim()] = {
-      sintomas: listaDeTextos(d.sintomas),
-      alias: listaDeTextos(d.alias),
-      habitos: listaDeTextos(d.habitos),
-      emociones: listaDeTextos(d.emociones),
+  datos.diagnosticos.forEach((valor: unknown) => {
+    if (!esRegistro(valor) || typeof valor.clave !== 'string' || !valor.clave.trim()) return;
+    const clave = valor.clave.trim();
+    if (Array.isArray(valor.emociones)) emocionesDelServidor = true;
+    diagnosticos[clave] = {
+      sintomas: listaDeTextos(valor.sintomas),
+      alias: listaDeTextos(valor.alias),
+      habitos: listaDeTextos(valor.habitos),
+      emociones: listaDeTextos(valor.emociones),
     };
   });
   if (Object.keys(diagnosticos).length === 0) return null;
 
-  const reglasHabitos: ReglaCatalogo[] = (Array.isArray(generales.reglasHabitosPorSintoma)
+  const reglasHabitos: ReglaCatalogo[] = [];
+  const reglasRecibidas = Array.isArray(generales.reglasHabitosPorSintoma)
     ? generales.reglasHabitosPorSintoma
-    : [])
-    .map((r: any) => ({ palabras: listaDeTextos(r && r.palabras), habitos: listaDeTextos(r && r.habitos) }))
-    .filter((r: ReglaCatalogo) => r.palabras.length > 0 && r.habitos.length > 0);
+    : [];
+  reglasRecibidas.forEach((valor: unknown) => {
+    if (!esRegistro(valor)) return;
+    const regla = {
+      palabras: listaDeTextos(valor.palabras),
+      habitos: listaDeTextos(valor.habitos),
+    };
+    if (regla.palabras.length > 0 && regla.habitos.length > 0) {
+      reglasHabitos.push(regla);
+    }
+  });
 
   return {
     version: typeof datos.version === 'string' ? datos.version : null,

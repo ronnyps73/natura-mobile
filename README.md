@@ -16,12 +16,14 @@ npx expo start
   - `(auth)/`: acceso y registro.
   - `(tabs)/`: Inicio y Perfil.
   - `(app)/`: flujos de salud que requieren sesión.
-- `src/screens/`: pantallas organizadas por función en carpetas con vista, hook, estilos y export `index.ts`. Los archivos raíz `HomeScreen.tsx` y `LoginScreen.tsx` se conservan temporalmente para el `App.tsx` legacy.
+- `src/screens/`: pantallas organizadas por función en carpetas con vista, hook, estilos y export `index.ts`. Las validaciones compartidas de autenticación y login se centralizan en `src/utils/authValidation.ts`. Los archivos raíz `HomeScreen.tsx` y `LoginScreen.tsx` se conservan temporalmente para el `App.tsx` legacy.
 - `src/components/`: componentes reutilizables y adaptadores temporales para las pantallas existentes.
 - `src/hooks/`: estado compartido de autenticación.
+- `src/interfaces/`: contratos de objetos para solicitudes y respuestas de dominio/API.
 - `src/storage/`: persistencia local y claves.
-- `src/services/`: API y servicios de aplicación.
-- `src/config/`, `src/theme/`, `src/types/`, `src/utils/`: configuración, tema, tipos y utilidades.
+- `src/services/`: servicios en TypeScript para la API y la lógica de aplicación; sus contratos están en `src/interfaces/` y los tipos genéricos en `src/types/`.
+- `src/utils/logger.ts`: utilidad disponible para registrar errores en el archivo privado `logs/app.log` en plataformas nativas, con un límite de 1 MiB. Los servicios actualmente reportan los errores con `console.error`.
+- `src/config/`, `src/theme/`, `src/types/`, `src/utils/`: configuración, tema, tipos genéricos/utilitarios y utilidades.
 
 Ver el [diagrama de rutas y vistas](./docs/flujo-rutas-vistas.md) para el flujo de navegación y el inventario de rutas activas.
 

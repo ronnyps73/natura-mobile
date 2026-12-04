@@ -27,7 +27,7 @@ export default function DiagnosisScreen({ navigation }: any) {
         </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView
+      {/* <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
@@ -140,7 +140,7 @@ export default function DiagnosisScreen({ navigation }: any) {
             <Text style={styles.continueButtonText}>VER MIS RECOMENDACIONES</Text>
           </TouchableOpacity>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingView> */}
     </SafeAreaView>
   );
 }

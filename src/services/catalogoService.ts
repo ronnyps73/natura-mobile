@@ -1,13 +1,15 @@
 // src/services/catalogoService.ts
 // Trae del backend las listas de síntomas y hábitos por diagnóstico (GET /api/catalogo)
 // que el NaturMD edita en /admin/catalogo.html.
-// - Al abrir la app se pide en segundo plano (App.tsx) y se guarda en el teléfono.
+// - Al abrir la app se pide en segundo plano (app/_layout.tsx) y se guarda en el teléfono.
 // - Si no hay internet, se usa la última copia guardada; si no hay ninguna, las
 //   pantallas usan las listas que trae la app (src/config/...). Nunca bloquea al paciente.
 import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
-import { Catalogo, catalogoDesdeRespuesta } from '../config/catalogo';
+import { catalogoDesdeRespuesta } from '../config/catalogo';
+import { storage } from '../storage/storage';
+import type { Catalogo } from '../config/catalogo';
+import type { ApiResponse } from '../types/api';
 
 const CLAVE_GUARDADA = '@naturmd/catalogo-sintomas-habitos';
 const ESPERA_MAXIMA_MS = 8000;
@@ -32,8 +34,9 @@ function publicar(catalogo: Catalogo) {
 async function leerCopiaGuardada(): Promise<void> {
   if (catalogoActual) return;
   try {
-    const texto = await AsyncStorage.getItem(CLAVE_GUARDADA);
-    const catalogo = texto ? catalogoDesdeRespuesta(JSON.parse(texto)) : null;
+    const texto = await storage.get(CLAVE_GUARDADA);
+    const datos: unknown = texto ? JSON.parse(texto) : null;
+    const catalogo = catalogoDesdeRespuesta(datos);
     if (catalogo && !catalogoActual) publicar(catalogo);
   } catch (e) {
     // sin copia guardada: se usan las listas de la app
@@ -46,11 +49,11 @@ async function pedirAlServidor(): Promise<void> {
   try {
     const respuesta = await fetch(`${API_URL}/catalogo`, controlador ? { signal: controlador.signal } : undefined);
     if (!respuesta.ok) return;
-    const json = await respuesta.json();
-    const catalogo = catalogoDesdeRespuesta(json && json.data);
+    const json = await respuesta.json() as ApiResponse<unknown>;
+    const catalogo = catalogoDesdeRespuesta(json.data);
     if (!catalogo) return;
     publicar(catalogo);
-    AsyncStorage.setItem(CLAVE_GUARDADA, JSON.stringify(json.data)).catch(() => {});
+    storage.set(CLAVE_GUARDADA, JSON.stringify(json.data)).catch(() => {});
   } finally {
     clearTimeout(temporizador);
   }

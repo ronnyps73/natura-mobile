@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../../storage/keys';
+import { storage } from '../../storage/storage';
 
 export default function useHasLabs(route: any, navigation: any) {
   const [pacienteId, setPacienteId] = useState<string | null>(null);
@@ -9,10 +10,10 @@ export default function useHasLabs(route: any, navigation: any) {
     const loadPacienteId = async () => {
       let id = route.params?.pacienteId || null;
       if (!id) {
-        id = await AsyncStorage.getItem('pacienteId');
+        id = await storage.get(STORAGE_KEYS.pacienteId);
       }
       if (!id) {
-        const userStr = await AsyncStorage.getItem('user');
+        const userStr = await storage.get(STORAGE_KEYS.usuario);
         if (userStr) {
           const user = JSON.parse(userStr);
           id = user.pacienteId || null;

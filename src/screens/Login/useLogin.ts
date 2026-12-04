@@ -1,9 +1,21 @@
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
-import { PRIVACY_URL, TERMS_URL } from '../../config/legal';
+import { PRIVACY_URL, TERMS_URL, TERMS_VERSION } from '../../config/legal';
 import { authService, AuthResponseError } from '../../services/authService';
 import { useAuth } from '../../hooks/useAuth';
 import { useRouter } from 'expo-router';
+import { ErrorApi } from '../../api/errores';
+import type { RegisterRequest, RegisterResponse } from '../../interfaces/auth.interface';
+import {
+  erroresAuthVacios,
+  erroresLoginDesdeBackend,
+  erroresLoginDesdeMensajes,
+  erroresLoginVacios,
+  normalizarErroresAuth,
+  traducirErroresAuth,
+  validarCamposLogin,
+} from '../../utils/authValidation';
+import type { ErroresFormularioAuth, ErroresLogin } from '../../utils/authValidation';
 
 export default function useLogin(navigation: any) {
   const { startSession } = useAuth();
@@ -17,89 +29,167 @@ export default function useLogin(navigation: any) {
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [aceptaDatosSalud, setAceptaDatosSalud] = useState(false);
+  const [erroresLogin, setErroresLogin] = useState<ErroresLogin>(erroresLoginVacios);
+  const [erroresRegistro, setErroresRegistro] = useState<ErroresFormularioAuth>(erroresAuthVacios);
+
+  const cambiarEmail = (value: string) => {
+    setEmail(value);
+    setErroresLogin((actuales) => ({ ...actuales, email: [], general: [] }));
+  };
+
+  const cambiarPassword = (value: string) => {
+    setPassword(value);
+    setErroresLogin((actuales) => ({ ...actuales, password: [], general: [] }));
+  };
+
+  const cambiarRegEmail = (value: string) => {
+    setRegEmail(value);
+    setErroresRegistro((actuales) => ({ ...actuales, email: [], general: [] }));
+  };
+
+  const cambiarRegPassword = (value: string) => {
+    setRegPassword(value);
+    setErroresRegistro((actuales) => ({ ...actuales, password: [], general: [] }));
+  };
+
+  const cambiarRegConfirmPassword = (value: string) => {
+    setRegConfirmPassword(value);
+    setErroresRegistro((actuales) => ({ ...actuales, confirmPassword: [], general: [] }));
+  };
+
+  const cambiarAceptaTerminos = (value: boolean) => {
+    setAceptaTerminos(value);
+    setErroresRegistro((actuales) => ({ ...actuales, general: [] }));
+  };
+
+  const cambiarAceptaDatosSalud = (value: boolean) => {
+    setAceptaDatosSalud(value);
+    setErroresRegistro((actuales) => ({ ...actuales, general: [] }));
+  };
 
   const iniciarSesion = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Por favor completa todos los campos');
+    const erroresLocales = validarCamposLogin(email, password);
+    if (erroresLocales) {
+      setErroresLogin(erroresLocales);
       return;
     }
 
+    setErroresLogin(erroresLoginVacios());
     setLoading(true);
     try {
       const response = await authService.login(email, password);
-      if (response.success && response.data) {
-        const usuario = response.data.usuario;
+      console.log("Response: ", response);
+      if (response.accessToken && response.usuario) {
+        const usuario = response.usuario;
         const pacienteId = usuario?.pacienteId;
-        await startSession(response.data.token, pacienteId ? String(pacienteId) : null, usuario);
+        await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
         Alert.alert('✅ Éxito', 'Login exitoso');
         router.replace('/(app)/ProfileSetup');
       } else {
-        Alert.alert('Error', response?.message || 'Credenciales incorrectas');
+        console.log("Sin accessToken o usuario en la respuesta:", response);
+        setErroresLogin(erroresLoginDesdeMensajes(['Credenciales incorrectas']));
       }
-    } catch (error: any) {
-      console.error('❌ Error en login:', error);
-      Alert.alert(
-        error instanceof AuthResponseError ? 'Respuesta inválida del servidor' : 'Error de conexión',
-        error instanceof AuthResponseError
-          ? error.message
-          : 'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
-      );
+    } catch (error: unknown) {
+      const erroresBackend = erroresLoginDesdeBackend(error);
+      console.log("! Errores del backend:", erroresBackend);
+      console.log("! Error al iniciar sesión:", error);
+      if (erroresBackend) {
+        setErroresLogin(erroresBackend);
+      } else if (error instanceof ErrorApi && error.status !== undefined && error.status >= 500) {
+        console.error('Error del servidor al iniciar sesión', {
+          codigo: error.codigo,
+          status: error.status,
+          message: error.message,
+        });
+        Alert.alert('Error del servidor', error.message);
+      } else {
+        console.error('Error inesperado al iniciar sesión', error);
+        Alert.alert(
+          'Error de conexión',
+          'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
+        );
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const registrarse = async () => {
-    if (!regEmail || !regPassword || !regConfirmPassword) {
-      Alert.alert('Error', 'Por favor completa todos los campos');
+    const erroresLocales = erroresAuthVacios();
+    if (!regEmail.trim()) erroresLocales.email.push('Ingresa tu correo electrónico.');
+    if (!regPassword) erroresLocales.password.push('Ingresa una contraseña.');
+    if (!regConfirmPassword) erroresLocales.confirmPassword.push('Confirma tu contraseña.');
+    if (erroresLocales.email.length || erroresLocales.password.length || erroresLocales.confirmPassword.length) {
+      setErroresRegistro(erroresLocales);
       return;
     }
+
     if (regPassword !== regConfirmPassword) {
-      Alert.alert('Error', 'Las contraseñas no coinciden');
+      setErroresRegistro({
+        ...erroresAuthVacios(),
+        confirmPassword: ['Las contraseñas no coinciden.'],
+      });
       return;
     }
-    if (regPassword.length < 6) {
-      Alert.alert('Error', 'La contraseña debe tener al menos 6 caracteres');
+    if (regPassword.length < 8) {
+      setErroresRegistro({
+        ...erroresAuthVacios(),
+        password: ['La contraseña debe tener al menos 8 caracteres.'],
+      });
       return;
     }
     if (!aceptaTerminos || !aceptaDatosSalud) {
-      Alert.alert(
-        'Falta su aceptación',
-        'Para crear su cuenta marque las dos casillas: los Términos de uso y el uso de sus datos de salud.'
-      );
+      setErroresRegistro({
+        ...erroresAuthVacios(),
+        general: [
+          'Para crear su cuenta marque las dos casillas: los Términos de uso y el uso de sus datos de salud.',
+        ],
+      });
       return;
     }
 
+    setErroresRegistro(erroresAuthVacios());
     setLoading(true);
     try {
-      const response = await authService.register(regEmail, regPassword, {
-        aceptaTerminos,
-        aceptaDatosSalud,
-      });
+      const registerRequest: RegisterRequest = {
+        nombre: regEmail.split('@')[0],
+        email: regEmail,
+        password: regPassword,
+        confirmPassword: regConfirmPassword,
+        aceptoTerminos: aceptaTerminos,
+        aceptoDatosSalud: aceptaDatosSalud,
+        versionTerminos: TERMS_VERSION,
+      };
+      const response: RegisterResponse = await authService.register(registerRequest);
 
-      if (response.success && response.data) {
-        const usuario = response.data.usuario;
-        const pacienteId = usuario?.pacienteId;
-        await startSession(response.data.token, pacienteId ? String(pacienteId) : null, usuario);
+      if (response.accessToken && response.usuario) {
+        const usuario = response.usuario;
+        const pacienteId = usuario.paciente?.id;
+        await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
         Alert.alert('✅ Éxito', 'Cuenta creada correctamente');
         setRegEmail('');
         setRegPassword('');
         setRegConfirmPassword('');
         setAceptaTerminos(false);
         setAceptaDatosSalud(false);
+        setErroresRegistro(erroresAuthVacios());
         setRegisterModalVisible(false);
         router.replace('/(app)/ProfileSetup');
       } else {
-        Alert.alert('Error', response?.message || 'Error al registrar');
+        setErroresRegistro(
+          traducirErroresAuth(normalizarErroresAuth(['Error al registrar']))
+        );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Error en register:', error);
-      Alert.alert(
-        error instanceof AuthResponseError ? 'Respuesta inválida del servidor' : 'Error de conexión',
-        error instanceof AuthResponseError
-          ? error.message
-          : 'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
-      );
+      if (error instanceof AuthResponseError) {
+        setErroresRegistro(traducirErroresAuth(error.validationErrors));
+      } else {
+        Alert.alert(
+          'Error de conexión',
+          'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -107,22 +197,27 @@ export default function useLogin(navigation: any) {
 
   return {
     email,
-    setEmail,
+    setEmail: cambiarEmail,
     password,
-    setPassword,
+    setPassword: cambiarPassword,
     loading,
     isRegisterModalVisible,
-    setRegisterModalVisible,
+    setRegisterModalVisible: (visible: boolean) => {
+      if (visible) setErroresRegistro(erroresAuthVacios());
+      setRegisterModalVisible(visible);
+    },
     regEmail,
-    setRegEmail,
+    setRegEmail: cambiarRegEmail,
     regPassword,
-    setRegPassword,
+    setRegPassword: cambiarRegPassword,
     regConfirmPassword,
-    setRegConfirmPassword,
+    setRegConfirmPassword: cambiarRegConfirmPassword,
     aceptaTerminos,
-    setAceptaTerminos,
+    setAceptaTerminos: cambiarAceptaTerminos,
     aceptaDatosSalud,
-    setAceptaDatosSalud,
+    setAceptaDatosSalud: cambiarAceptaDatosSalud,
+    erroresLogin,
+    erroresRegistro,
     canGoBack: navigation.canGoBack?.() ?? true,
     goBack: () => navigation.goBack(),
     iniciarSesion,

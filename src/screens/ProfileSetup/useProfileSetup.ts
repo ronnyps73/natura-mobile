@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { pacienteService } from '../../services/pacienteService';
+import type { ActualizarPerfilRequest } from '../../services/pacienteService';
 
 export default function useProfileSetup(navigation: any) {
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
@@ -72,7 +73,7 @@ export default function useProfileSetup(navigation: any) {
 
     setLoading(true);
     try {
-      const data = {
+      const data: ActualizarPerfilRequest = {
         nombre: nombre.trim(),
         edad: parseInt(edad),
         peso: parseFloat(peso),

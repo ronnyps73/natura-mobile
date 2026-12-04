@@ -1,12 +1,18 @@
-// src/services/archivoService.js
+// src/services/archivoService.ts
 import { API_URL } from '../config/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../storage/keys';
+import { storage } from '../storage/storage';
 import { Platform } from 'react-native';
+import type { ApiResponse, ArchivoLocal, CamposFormulario } from '../types/api';
+import { agregarArchivoNativo } from './formData';
 
 export const archivoService = {
-  subirMultiplesArchivos: async (files, datos = {}) => {
+  subirMultiplesArchivos: async (
+    files: ArchivoLocal[],
+    datos: CamposFormulario = {}
+  ): Promise<ApiResponse<unknown[]>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const formData = new FormData();
       
@@ -17,7 +23,7 @@ export const archivoService = {
           const blob = file.file || (await (await fetch(file.uri)).blob());
           formData.append('archivos', blob, name);
         } else {
-          formData.append('archivos', {
+          agregarArchivoNativo(formData, 'archivos', {
             uri: file.uri,
             type: file.type || 'image/jpeg',
             name,
@@ -39,9 +45,9 @@ export const archivoService = {
         body: formData,
       });
       
-      return await response.json();
+      return await response.json() as ApiResponse<unknown[]>;
     } catch (error) {
-      console.error('❌ Error en subirMultiplesArchivos:', error);
+      console.error('archivoService.subirMultiplesArchivos', error);
       throw error;
     }
   },

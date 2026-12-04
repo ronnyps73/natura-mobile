@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { laboratorioService } from '../../services/laboratorioService';
 import { archivoService } from '../../services/archivoService';
+import { STORAGE_KEYS } from '../../storage/keys';
+import { storage } from '../../storage/storage';
 
 export default function useLabValues(route: any, navigation: any) {
   const [pacienteId, setPacienteId] = useState<string | null>(null);
@@ -22,11 +23,11 @@ export default function useLabValues(route: any, navigation: any) {
         let id = route.params?.pacienteId || null;
 
         if (!id) {
-          id = await AsyncStorage.getItem('pacienteId');
+          id = await storage.get(STORAGE_KEYS.pacienteId);
         }
 
         if (!id) {
-          const userStr = await AsyncStorage.getItem('user');
+          const userStr = await storage.get(STORAGE_KEYS.usuario);
           if (userStr) {
             const user = JSON.parse(userStr);
             id = user.pacienteId || null;
@@ -115,7 +116,7 @@ export default function useLabValues(route: any, navigation: any) {
   }, []);
 
   const navegarASiguiente = async () => {
-    const id = pacienteId || await AsyncStorage.getItem('pacienteId');
+    const id = pacienteId || await storage.get(STORAGE_KEYS.pacienteId);
 
     if (!id) {
       Alert.alert('Error', 'No se encontró el ID del paciente.');

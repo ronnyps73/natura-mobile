@@ -3,50 +3,14 @@ import { Alert, Share, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { iaService } from '../../services/iaService';
 import { carritoService } from '../../services/carritoService';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { DatosPacienteOrden, ProductoOrden } from '../../services/carritoService';
 import { recomendacionSegura, tituloDePlan } from '../../utils/planes';
 import { resumenDeHoy } from '../../services/planDiarioService';
 import type { ResumenHoy } from '../../services/planDiarioService';
-
-// Definir tipos para las recomendaciones
-interface SuplementoSugerido {
-  nombre: string;
-  precio: number;
-  descripcion?: string;
-  notas?: string | null;
-  condiciones?: string[];
-  wooCommerceId?: number | null;
-}
-
-interface Recomendacion {
-  alimentacion: {
-    manana: string;
-    tarde?: string;
-    noche: string;
-    consejos: string[];
-  };
-  ejercicios: {
-    tipo: string;
-    duracion: string;
-    frecuencia: string;
-    descripcion: string;
-  };
-  remedios: {
-    nombre: string;
-    ingredientes: string[];
-    preparacion: string;
-    dosis: string;
-    contraindicaciones: string;
-  };
-  descanso: {
-    horas: string;
-    horario: string;
-    consejos: string[];
-    posicion: string;
-  };
-  notas: string;
-  suplementosSugeridos?: SuplementoSugerido[];
-}
+import type { Recomendacion } from '../../types/recomendacion';
+import type { UsuarioAutenticado } from '../../interfaces/auth.interface';
+import { STORAGE_KEYS } from '../../storage/keys';
+import { storage } from '../../storage/storage';
 
 export default function useRecipeResult(route: any, navigation: any) {
   const datosPrevios = route.params?.datosPrevios || {};
@@ -334,16 +298,25 @@ Información general de bienestar generada con IA. No reemplaza la consulta con 
 
     setIsBuying(true);
     try {
-      let paciente: any = {};
-      const userStr = await AsyncStorage.getItem('user');
+      let paciente: DatosPacienteOrden = {};
+      const userStr = await storage.get(STORAGE_KEYS.usuario);
       if (userStr) {
-        const user = JSON.parse(userStr);
-        paciente = { nombre: user.nombre, email: user.email };
+        const user: UsuarioAutenticado = JSON.parse(userStr);
+        paciente = {
+          nombre: user.nombre || undefined,
+          email: user.email || undefined,
+        };
       }
 
-      const productosParaOrden = elegidos
-        .filter(s => s.wooCommerceId)
-        .map(s => ({ wooCommerceId: s.wooCommerceId, cantidad: 1 }));
+      const productosParaOrden: ProductoOrden[] = [];
+      elegidos.forEach((suplemento) => {
+        if (suplemento.wooCommerceId) {
+          productosParaOrden.push({
+            wooCommerceId: suplemento.wooCommerceId,
+            cantidad: 1,
+          });
+        }
+      });
 
       const resultado = await carritoService.crearOrden(productosParaOrden, paciente);
 

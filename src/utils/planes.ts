@@ -1,6 +1,7 @@
 // src/utils/planes.ts
 // Ayudas para mostrar los planes guardados ("Mi plan"): fechas, textos de la evaluación
 // y los datos que necesita la pantalla del resultado para abrir un plan guardado.
+import type { Recomendacion, SuplementoSugerido } from '../types/recomendacion';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -16,11 +17,23 @@ export function formatearFecha(iso: string | null | undefined): string {
 }
 
 // Opciones marcadas + lo escrito en "otro"
-export function textosDeSeccion(seccion: any, campoOtro: string): string[] {
-  const lista = Array.isArray(seccion?.opciones_seleccionadas)
-    ? seccion.opciones_seleccionadas.filter((x: any) => typeof x === 'string' && x.trim())
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function textos(valor: unknown): string[] {
+  return Array.isArray(valor)
+    ? valor.filter((elemento): elemento is string =>
+        typeof elemento === 'string' && elemento.trim().length > 0
+      )
     : [];
-  const otro = seccion && typeof seccion[campoOtro] === 'string' ? seccion[campoOtro].trim() : '';
+}
+
+export function textosDeSeccion(seccion: unknown, campoOtro: string): string[] {
+  if (!esRegistro(seccion)) return [];
+  const lista = textos(seccion.opciones_seleccionadas);
+  const valorOtro = seccion[campoOtro];
+  const otro = typeof valorOtro === 'string' ? valorOtro.trim() : '';
   return otro ? [...lista, otro] : lista;
 }
 
@@ -33,14 +46,44 @@ export function tituloDePlan(diagnosticos: string[] = []): string {
 
 // Un plan guardado viejo o incompleto no debe romper la pantalla del resultado:
 // asegura textos donde se esperan textos, listas donde se esperan listas y precios numéricos.
-export function recomendacionSegura(r: any) {
-  const texto = (v: any): string => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v));
-  const lista = (v: any): string[] =>
+export function recomendacionSegura(valor: unknown): Recomendacion {
+  const r = esRegistro(valor) ? valor : {};
+  const texto = (v: unknown): string => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v));
+  const lista = (v: unknown): string[] =>
     Array.isArray(v) ? v.map(texto).filter(Boolean) : typeof v === 'string' && v.trim() ? [v] : [];
-  const a = r?.alimentacion || {};
-  const e = r?.ejercicios || {};
-  const m = r?.remedios || {};
-  const d = r?.descanso || {};
+  const a = esRegistro(r.alimentacion) ? r.alimentacion : {};
+  const e = esRegistro(r.ejercicios) ? r.ejercicios : {};
+  const m = esRegistro(r.remedios) ? r.remedios : {};
+  const d = esRegistro(r.descanso) ? r.descanso : {};
+  const suplementos: SuplementoSugerido[] = Array.isArray(r.suplementosSugeridos)
+    ? r.suplementosSugeridos.flatMap((item): SuplementoSugerido[] => {
+      if (!esRegistro(item)) return [];
+      const nombre = item.nombre;
+      if (typeof nombre !== 'string' || !nombre) return [];
+        const precio = Number(item.precio);
+        const descripcion = typeof item.descripcion === 'string' ? item.descripcion : undefined;
+      const notas = item.notas === null
+        ? null
+        : typeof item.notas === 'string'
+          ? item.notas
+          : undefined;
+        const condiciones = lista(item.condiciones);
+      const wooCommerceId = item.wooCommerceId === null
+        ? null
+        : typeof item.wooCommerceId === 'number'
+          ? item.wooCommerceId
+          : undefined;
+        return [{
+        nombre,
+          precio: Number.isFinite(precio) ? precio : 0,
+          descripcion,
+          notas,
+          condiciones,
+          wooCommerceId,
+        }];
+      })
+    : [];
+
   return {
     ...r,
     alimentacion: { ...a, manana: texto(a.manana), tarde: a.tarde ? texto(a.tarde) : undefined, noche: texto(a.noche), consejos: lista(a.consejos) },
@@ -55,24 +98,22 @@ export function recomendacionSegura(r: any) {
     },
     descanso: { ...d, horas: texto(d.horas), horario: texto(d.horario), consejos: lista(d.consejos), posicion: texto(d.posicion) },
     notas: texto(r?.notas),
-    suplementosSugeridos: Array.isArray(r?.suplementosSugeridos)
-      ? r.suplementosSugeridos
-          .filter((s: any) => s && typeof s.nombre === 'string' && s.nombre)
-          .map((s: any) => ({ ...s, precio: Number(s.precio) || 0 }))
-      : [],
+    suplementosSugeridos: suplementos,
   };
 }
 
 // Lo que usa RecipeResultScreen (chat de dudas) a partir de un plan guardado
-export function datosPreviosDesdePlan(plan: any) {
-  const ev = plan?.evaluacion || {};
+export function datosPreviosDesdePlan(plan: unknown) {
+  const ev = esRegistro(plan) && esRegistro(plan.evaluacion) ? plan.evaluacion : {};
+  const diagnostico = esRegistro(ev.diagnostico) ? ev.diagnostico : {};
+  const sintomas = esRegistro(ev.sintomas) ? ev.sintomas : {};
   return {
-    diagnosticos: Array.isArray(ev.diagnostico?.opciones_seleccionadas) ? ev.diagnostico.opciones_seleccionadas : [],
-    otros: ev.diagnostico?.otra_enfermedad || '',
-    sintomas: Array.isArray(ev.sintomas?.opciones_seleccionadas) ? ev.sintomas.opciones_seleccionadas : [],
-    otrosSintomas: ev.sintomas?.otra_enfermedad || '',
-    habitos: ev.habitos || {},
-    saludMental: ev.saludMental || {},
-    laboratorios: ev.laboratorios || {},
+    diagnosticos: textos(diagnostico.opciones_seleccionadas),
+    otros: typeof diagnostico.otra_enfermedad === 'string' ? diagnostico.otra_enfermedad : '',
+    sintomas: textos(sintomas.opciones_seleccionadas),
+    otrosSintomas: typeof sintomas.otra_enfermedad === 'string' ? sintomas.otra_enfermedad : '',
+    habitos: esRegistro(ev.habitos) ? ev.habitos : {},
+    saludMental: esRegistro(ev.saludMental) ? ev.saludMental : {},
+    laboratorios: esRegistro(ev.laboratorios) ? ev.laboratorios : {},
   };
 }

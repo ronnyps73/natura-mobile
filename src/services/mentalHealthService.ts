@@ -1,39 +1,56 @@
-// src/services/mentalHealthService.js
+// src/services/mentalHealthService.ts
 import { API_URL } from '../config/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../storage/keys';
+import { storage } from '../storage/storage';
+import type { ApiResponse, Identificador } from '../types/api';
+
+export type SaludMentalGuardada = {
+  id?: Identificador;
+  paciente_id?: Identificador;
+  opciones_seleccionadas?: string[];
+  otro_riesgo?: string;
+};
+
+type SaludMentalRequest = {
+  opcionesSeleccionadas: string[];
+  otroRiesgo: string;
+};
 
 export const mentalHealthService = {
   /**
    * ✅ Guardar factores de riesgo/mental del paciente
    * POST /api/salud-mental
    */
-  guardarSaludMental: async (opcionesSeleccionadas, otroRiesgo) => {
+  guardarSaludMental: async (
+    opcionesSeleccionadas: string[],
+    otroRiesgo: string
+  ): Promise<ApiResponse<SaludMentalGuardada>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
-      
-      
+      const token = await storage.get(STORAGE_KEYS.token);
+      const request: SaludMentalRequest = {
+        opcionesSeleccionadas: opcionesSeleccionadas || [],
+        otroRiesgo: otroRiesgo || '',
+      };
+
       const response = await fetch(`${API_URL}/salud-mental`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          opcionesSeleccionadas: opcionesSeleccionadas || [],
-          otroRiesgo: otroRiesgo || '',
-        }),
+        body: JSON.stringify(request),
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<SaludMentalGuardada>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al guardar salud mental');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en guardarSaludMental:', error);
+      console.error('mentalHealthService.guardarSaludMental', error);
       throw error;
     }
   },
@@ -42,9 +59,9 @@ export const mentalHealthService = {
    * ✅ Obtener salud mental del paciente
    * GET /api/salud-mental
    */
-  obtenerSaludMental: async () => {
+  obtenerSaludMental: async (): Promise<ApiResponse<SaludMentalGuardada[]>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/salud-mental`, {
         method: 'GET',
@@ -54,16 +71,16 @@ export const mentalHealthService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<SaludMentalGuardada[]>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al obtener salud mental');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en obtenerSaludMental:', error);
+      console.error('mentalHealthService.obtenerSaludMental', error);
       throw error;
     }
   },
@@ -72,9 +89,9 @@ export const mentalHealthService = {
    * ✅ Obtener salud mental por ID
    * GET /api/salud-mental/:id
    */
-  obtenerSaludMentalPorId: async (id) => {
+  obtenerSaludMentalPorId: async (id: Identificador): Promise<ApiResponse<SaludMentalGuardada>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/salud-mental/${id}`, {
         method: 'GET',
@@ -84,16 +101,16 @@ export const mentalHealthService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<SaludMentalGuardada>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al obtener salud mental');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en obtenerSaludMentalPorId:', error);
+      console.error('mentalHealthService.obtenerSaludMentalPorId', error);
       throw error;
     }
   },
@@ -102,9 +119,17 @@ export const mentalHealthService = {
    * ✅ Actualizar salud mental
    * PUT /api/salud-mental/:id
    */
-  actualizarSaludMental: async (id, opcionesSeleccionadas, otroRiesgo) => {
+  actualizarSaludMental: async (
+    id: Identificador,
+    opcionesSeleccionadas: string[],
+    otroRiesgo: string
+  ): Promise<ApiResponse<SaludMentalGuardada>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
+      const request: SaludMentalRequest = {
+        opcionesSeleccionadas: opcionesSeleccionadas || [],
+        otroRiesgo: otroRiesgo || '',
+      };
       
       const response = await fetch(`${API_URL}/salud-mental/${id}`, {
         method: 'PUT',
@@ -112,22 +137,19 @@ export const mentalHealthService = {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          opcionesSeleccionadas: opcionesSeleccionadas || [],
-          otroRiesgo: otroRiesgo || '',
-        }),
+        body: JSON.stringify(request),
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<SaludMentalGuardada>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al actualizar salud mental');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en actualizarSaludMental:', error);
+      console.error('mentalHealthService.actualizarSaludMental', error);
       throw error;
     }
   },
@@ -136,9 +158,9 @@ export const mentalHealthService = {
    * ✅ Eliminar salud mental
    * DELETE /api/salud-mental/:id
    */
-  eliminarSaludMental: async (id) => {
+  eliminarSaludMental: async (id: Identificador): Promise<ApiResponse<unknown>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/salud-mental/${id}`, {
         method: 'DELETE',
@@ -148,16 +170,16 @@ export const mentalHealthService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<unknown>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al eliminar salud mental');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en eliminarSaludMental:', error);
+      console.error('mentalHealthService.eliminarSaludMental', error);
       throw error;
     }
   },

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { pacienteService } from '../../services/pacienteService';
+import { STORAGE_KEYS } from '../../storage/keys';
+import { storage } from '../../storage/storage';
 import { useTema } from '../../theme/ThemeContext';
 
 export type Formulario = {
@@ -73,7 +74,7 @@ export default function useMiData() {
     if (!yaCargo.current) setCargando(true);
     setError(null);
     try {
-      const usuario = await AsyncStorage.getItem('user');
+      const usuario = await storage.get(STORAGE_KEYS.usuario);
       const respuesta = await pacienteService.getPerfil();
       if (!respuesta?.success) {
         throw new Error(respuesta?.message || 'No se pudo cargar su perfil.');

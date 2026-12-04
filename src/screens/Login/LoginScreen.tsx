@@ -9,6 +9,7 @@ import {
   Image,
   Modal,
   ActivityIndicator,
+  ToastAndroid,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +22,11 @@ export default function LoginScreen({ navigation }: any) {
   const pal = useColores();
   const styles = useEstilos(crearStyles);
   const login = useLogin(navigation);
+
+  if(login.erroresLogin.general.length > 0) {
+    const message: string = login.erroresLogin.general.join('\n');
+    ToastAndroid.showWithGravityAndOffset(message, 2500, ToastAndroid.BOTTOM, 0, 100);
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -52,7 +58,7 @@ export default function LoginScreen({ navigation }: any) {
 
             <View style={styles.formContainer}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, login.erroresLogin.email.length > 0 && styles.inputError]}
                 placeholder="Correo electrónico"
                 placeholderTextColor={pal.textoTenue}
                 keyboardType="email-address"
@@ -60,15 +66,24 @@ export default function LoginScreen({ navigation }: any) {
                 value={login.email}
                 onChangeText={login.setEmail}
               />
+              {login.erroresLogin.email.length > 0 && (
+                <Text style={styles.fieldError}>{login.erroresLogin.email.join('\n')}</Text>
+              )}
 
               <TextInput
-                style={styles.input}
+                style={[styles.input, login.erroresLogin.password.length > 0 && styles.inputError]}
                 placeholder="Contraseña"
                 placeholderTextColor={pal.textoTenue}
                 secureTextEntry
                 value={login.password}
                 onChangeText={login.setPassword}
               />
+              {login.erroresLogin.password.length > 0 && (
+                <Text style={styles.fieldError}>{login.erroresLogin.password.join('\n')}</Text>
+              )}
+              {/* {login.erroresLogin.general.length > 0 && (
+                <Text style={styles.formError}>{login.erroresLogin.general.join('\n')}</Text>
+              )} */}
             </View>
 
             <TouchableOpacity
@@ -129,7 +144,7 @@ export default function LoginScreen({ navigation }: any) {
 
               <View style={{ width: '100%' }}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, login.erroresRegistro.email.length > 0 && styles.inputError]}
                   placeholder="Correo electrónico"
                   placeholderTextColor={pal.textoTenue}
                   keyboardType="email-address"
@@ -137,24 +152,38 @@ export default function LoginScreen({ navigation }: any) {
                   value={login.regEmail}
                   onChangeText={login.setRegEmail}
                 />
+                {login.erroresRegistro.email.length > 0 && (
+                  <Text style={styles.fieldError}>{login.erroresRegistro.email.join('\n')}</Text>
+                )}
 
                 <TextInput
-                  style={styles.input}
-                  placeholder="Contraseña (mínimo 6 caracteres)"
+                  style={[styles.input, login.erroresRegistro.password.length > 0 && styles.inputError]}
+                  placeholder="Contraseña (mínimo 8 caracteres)"
                   placeholderTextColor={pal.textoTenue}
                   secureTextEntry
                   value={login.regPassword}
                   onChangeText={login.setRegPassword}
                 />
+                {login.erroresRegistro.password.length > 0 && (
+                  <Text style={styles.fieldError}>{login.erroresRegistro.password.join('\n')}</Text>
+                )}
 
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    login.erroresRegistro.confirmPassword.length > 0 && styles.inputError,
+                  ]}
                   placeholder="Confirmar Contraseña"
                   placeholderTextColor={pal.textoTenue}
                   secureTextEntry
                   value={login.regConfirmPassword}
                   onChangeText={login.setRegConfirmPassword}
                 />
+                {login.erroresRegistro.confirmPassword.length > 0 && (
+                  <Text style={styles.fieldError}>
+                    {login.erroresRegistro.confirmPassword.join('\n')}
+                  </Text>
+                )}
               </View>
 
               <Text style={styles.legalText}>
@@ -203,6 +232,10 @@ export default function LoginScreen({ navigation }: any) {
                   .
                 </Text>
               </TouchableOpacity>
+
+              {login.erroresRegistro.general.length > 0 && (
+                <Text style={styles.formError}>{login.erroresRegistro.general.join('\n')}</Text>
+              )}
 
               <TouchableOpacity
                 style={[

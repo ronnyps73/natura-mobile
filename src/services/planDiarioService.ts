@@ -2,9 +2,10 @@
 // Guarda en el teléfono el plan diario del paciente (tareas marcadas y cómo se siente cada
 // día). Es uno por cuenta: se guarda con el id del usuario para que otra persona que entre
 // en el mismo teléfono no lo vea. No se envía al servidor.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { diaDelPlan, etapaDelPlan, fechaLocal, registroDe, tareasDelDia } from '../utils/planDiario';
 import type { Etapa, PlanDiario } from '../utils/planDiario';
+import { STORAGE_KEYS } from '../storage/keys';
+import { storage } from '../storage/storage';
 import { reprogramarRecordatorios } from './recordatoriosService';
 
 const PREFIJO = 'naturmd.planDiario.';
@@ -12,7 +13,7 @@ const PREFIJO = 'naturmd.planDiario.';
 // Id de la cuenta que inició sesión en este teléfono (null si no hay sesión)
 export async function claveDeUsuario(): Promise<string | null> {
   try {
-    const usuario = JSON.parse((await AsyncStorage.getItem('user')) || 'null');
+    const usuario = JSON.parse((await storage.get(STORAGE_KEYS.usuario)) || 'null');
     const id = usuario?.id || usuario?.pacienteId || usuario?.email;
     return id ? String(id) : null;
   } catch {
@@ -30,7 +31,7 @@ export async function obtenerPlanDiario(): Promise<PlanDiario | null> {
   if (enMemoria && enMemoria.clave === clave) return enMemoria.plan;
   let plan: PlanDiario | null = null;
   try {
-    const guardado = JSON.parse((await AsyncStorage.getItem(PREFIJO + clave)) || 'null');
+    const guardado = JSON.parse((await storage.get(PREFIJO + clave)) || 'null');
     plan = guardado && guardado.v === 1 && guardado.inicio ? (guardado as PlanDiario) : null;
   } catch {
     plan = null;
@@ -43,7 +44,7 @@ export async function guardarPlanDiario(plan: PlanDiario): Promise<void> {
   const clave = await claveDeUsuario();
   if (!clave) throw new Error('Inicie sesión para guardar su plan.');
   enMemoria = { clave, plan };
-  await AsyncStorage.setItem(PREFIJO + clave, JSON.stringify(plan));
+  await storage.set(PREFIJO + clave, JSON.stringify(plan));
 }
 
 // Al eliminar la cuenta (la clave se toma antes, porque la cuenta ya no está en el teléfono)
@@ -51,7 +52,7 @@ export async function borrarPlanDiario(clave: string | null): Promise<void> {
   if (!clave) return;
   if (enMemoria?.clave === clave) enMemoria = null;
   try {
-    await AsyncStorage.removeItem(PREFIJO + clave);
+    await storage.remove(PREFIJO + clave);
   } catch {
     // no se pudo borrar: no impide cerrar la cuenta
   }

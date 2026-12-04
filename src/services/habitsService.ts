@@ -1,39 +1,56 @@
-// src/services/habitsService.js
+// src/services/habitsService.ts
 import { API_URL } from '../config/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../storage/keys';
+import { storage } from '../storage/storage';
+import type { ApiResponse, Identificador } from '../types/api';
+
+export type HabitoGuardado = {
+  id?: Identificador;
+  paciente_id?: Identificador;
+  opciones_seleccionadas?: string[];
+  otro_habito?: string;
+};
+
+type HabitoRequest = {
+  opcionesSeleccionadas: string[];
+  otroHabito: string;
+};
 
 export const habitsService = {
   /**
    * ✅ Guardar hábitos del paciente
    * POST /api/habitos
    */
-  guardarHabitos: async (opcionesSeleccionadas, otroHabito) => {
+  guardarHabitos: async (
+    opcionesSeleccionadas: string[],
+    otroHabito: string
+  ): Promise<ApiResponse<HabitoGuardado>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
-      
-      
+      const token = await storage.get(STORAGE_KEYS.token);
+      const request: HabitoRequest = {
+        opcionesSeleccionadas: opcionesSeleccionadas || [],
+        otroHabito: otroHabito || '',
+      };
+
       const response = await fetch(`${API_URL}/habitos`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          opcionesSeleccionadas: opcionesSeleccionadas || [],
-          otroHabito: otroHabito || '',
-        }),
+        body: JSON.stringify(request),
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<HabitoGuardado>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al guardar hábitos');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en guardarHabitos:', error);
+      console.error('habitsService.guardarHabitos', error);
       throw error;
     }
   },
@@ -42,9 +59,9 @@ export const habitsService = {
    * ✅ Obtener hábitos del paciente
    * GET /api/habitos
    */
-  obtenerHabitos: async () => {
+  obtenerHabitos: async (): Promise<ApiResponse<HabitoGuardado[]>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/habitos`, {
         method: 'GET',
@@ -54,16 +71,16 @@ export const habitsService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<HabitoGuardado[]>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al obtener hábitos');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en obtenerHabitos:', error);
+      console.error('habitsService.obtenerHabitos', error);
       throw error;
     }
   },
@@ -72,9 +89,9 @@ export const habitsService = {
    * ✅ Obtener hábito por ID
    * GET /api/habitos/:id
    */
-  obtenerHabitoPorId: async (id) => {
+  obtenerHabitoPorId: async (id: Identificador): Promise<ApiResponse<HabitoGuardado>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/habitos/${id}`, {
         method: 'GET',
@@ -84,16 +101,16 @@ export const habitsService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<HabitoGuardado>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al obtener hábito');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en obtenerHabitoPorId:', error);
+      console.error('habitsService.obtenerHabitoPorId', error);
       throw error;
     }
   },
@@ -102,9 +119,17 @@ export const habitsService = {
    * ✅ Actualizar hábito
    * PUT /api/habitos/:id
    */
-  actualizarHabito: async (id, opcionesSeleccionadas, otroHabito) => {
+  actualizarHabito: async (
+    id: Identificador,
+    opcionesSeleccionadas: string[],
+    otroHabito: string
+  ): Promise<ApiResponse<HabitoGuardado>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
+      const request: HabitoRequest = {
+        opcionesSeleccionadas: opcionesSeleccionadas || [],
+        otroHabito: otroHabito || '',
+      };
       
       const response = await fetch(`${API_URL}/habitos/${id}`, {
         method: 'PUT',
@@ -112,22 +137,19 @@ export const habitsService = {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          opcionesSeleccionadas: opcionesSeleccionadas || [],
-          otroHabito: otroHabito || '',
-        }),
+        body: JSON.stringify(request),
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<HabitoGuardado>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al actualizar hábito');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en actualizarHabito:', error);
+      console.error('habitsService.actualizarHabito', error);
       throw error;
     }
   },
@@ -136,9 +158,9 @@ export const habitsService = {
    * ✅ Eliminar hábito
    * DELETE /api/habitos/:id
    */
-  eliminarHabito: async (id) => {
+  eliminarHabito: async (id: Identificador): Promise<ApiResponse<unknown>> => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await storage.get(STORAGE_KEYS.token);
       
       const response = await fetch(`${API_URL}/habitos/${id}`, {
         method: 'DELETE',
@@ -148,16 +170,16 @@ export const habitsService = {
         },
       });
       
-      const data = await response.json();
-      
+      const data = await response.json() as ApiResponse<unknown>;
+
       if (!response.ok) {
         throw new Error(data.message || 'Error al eliminar hábito');
       }
-      
+
       return data;
       
     } catch (error) {
-      console.error('❌ Error en eliminarHabito:', error);
+      console.error('habitsService.eliminarHabito', error);
       throw error;
     }
   },
