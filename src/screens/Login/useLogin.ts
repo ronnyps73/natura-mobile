@@ -1,21 +1,26 @@
 import { useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, ToastAndroid } from 'react-native';
 import { PRIVACY_URL, TERMS_URL, TERMS_VERSION } from '../../config/legal';
-import { authService, AuthResponseError } from '../../services/authService';
+import { authService } from '../../services/authService';
 import { useAuth } from '../../hooks/useAuth';
 import { useRouter } from 'expo-router';
 import { ErrorApi } from '../../api/errores';
+import { extraerMensajesBackend } from '../../api/errorMessages';
 import type { RegisterRequest, RegisterResponse } from '../../interfaces/auth.interface';
 import {
   erroresAuthVacios,
+  normalizarErroresAuth,
+  traducirErroresAuth,
+} from '../../validations/auth.validation';
+import type { ErroresFormularioAuth } from '../../validations/auth.validation';
+import {
   erroresLoginDesdeBackend,
   erroresLoginDesdeMensajes,
   erroresLoginVacios,
-  normalizarErroresAuth,
-  traducirErroresAuth,
   validarCamposLogin,
-} from '../../utils/authValidation';
-import type { ErroresFormularioAuth, ErroresLogin } from '../../utils/authValidation';
+} from '../../validations/login.validation';
+import type { ErroresLogin } from '../../validations/login.validation';
+import { erroresRegistroDesdeBackend, validarRegistro } from '../../validations/register.validation';
 
 export default function useLogin(navigation: any) {
   const { startSession } = useAuth();
@@ -78,73 +83,45 @@ export default function useLogin(navigation: any) {
     setLoading(true);
     try {
       const response = await authService.login(email, password);
-      console.log("Response: ", response);
       if (response.accessToken && response.usuario) {
         const usuario = response.usuario;
         const pacienteId = usuario?.pacienteId;
         await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
-        Alert.alert('✅ Éxito', 'Login exitoso');
+        ToastAndroid.show('Login exitoso', 2500);
         router.replace('/(app)/ProfileSetup');
       } else {
-        console.log("Sin accessToken o usuario en la respuesta:", response);
-        setErroresLogin(erroresLoginDesdeMensajes(['Credenciales incorrectas']));
+        setErroresLogin(erroresLoginDesdeMensajes(['Información de autenticación incompleta']));
       }
     } catch (error: unknown) {
       const erroresBackend = erroresLoginDesdeBackend(error);
-      console.log("! Errores del backend:", erroresBackend);
-      console.log("! Error al iniciar sesión:", error);
-      if (erroresBackend) {
-        setErroresLogin(erroresBackend);
-      } else if (error instanceof ErrorApi && error.status !== undefined && error.status >= 500) {
-        console.error('Error del servidor al iniciar sesión', {
-          codigo: error.codigo,
-          status: error.status,
-          message: error.message,
-        });
-        Alert.alert('Error del servidor', error.message);
-      } else {
+      if (!erroresBackend) {
+        if (error instanceof ErrorApi) {
+          console.error('Error al iniciar sesión', { ...error, message: error.message });
+            setErroresLogin({
+              ...erroresLoginVacios(),
+              general: [error.message],
+            });
+            return;
+        }
         console.error('Error inesperado al iniciar sesión', error);
-        Alert.alert(
-          'Error de conexión',
-          'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
-        );
+        return;
       }
+      setErroresLogin(erroresBackend);
     } finally {
       setLoading(false);
     }
   };
 
   const registrarse = async () => {
-    const erroresLocales = erroresAuthVacios();
-    if (!regEmail.trim()) erroresLocales.email.push('Ingresa tu correo electrónico.');
-    if (!regPassword) erroresLocales.password.push('Ingresa una contraseña.');
-    if (!regConfirmPassword) erroresLocales.confirmPassword.push('Confirma tu contraseña.');
-    if (erroresLocales.email.length || erroresLocales.password.length || erroresLocales.confirmPassword.length) {
+    const erroresLocales = validarRegistro({
+      email: regEmail,
+      password: regPassword,
+      confirmPassword: regConfirmPassword,
+      aceptaTerminos,
+      aceptaDatosSalud,
+    });
+    if (erroresLocales) {
       setErroresRegistro(erroresLocales);
-      return;
-    }
-
-    if (regPassword !== regConfirmPassword) {
-      setErroresRegistro({
-        ...erroresAuthVacios(),
-        confirmPassword: ['Las contraseñas no coinciden.'],
-      });
-      return;
-    }
-    if (regPassword.length < 8) {
-      setErroresRegistro({
-        ...erroresAuthVacios(),
-        password: ['La contraseña debe tener al menos 8 caracteres.'],
-      });
-      return;
-    }
-    if (!aceptaTerminos || !aceptaDatosSalud) {
-      setErroresRegistro({
-        ...erroresAuthVacios(),
-        general: [
-          'Para crear su cuenta marque las dos casillas: los Términos de uso y el uso de sus datos de salud.',
-        ],
-      });
       return;
     }
 
@@ -181,15 +158,25 @@ export default function useLogin(navigation: any) {
         );
       }
     } catch (error: unknown) {
-      console.error('❌ Error en register:', error);
-      if (error instanceof AuthResponseError) {
-        setErroresRegistro(traducirErroresAuth(error.validationErrors));
-      } else {
-        Alert.alert(
-          'Error de conexión',
-          'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
-        );
+      const erroresBackend = erroresRegistroDesdeBackend(error);
+      if(!erroresBackend) {
+        if(error instanceof ErrorApi) {
+          console.error('Error en register:', { ...error, message: error.message });
+          const mensajesBackend = extraerMensajesBackend(error.detalles);
+          // Alert.alert(
+          //   'Error de conexión',
+          //   'No pudimos conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.'
+          // );
+          setErroresRegistro({
+            ...erroresAuthVacios(),
+            general: mensajesBackend.length > 0 ? mensajesBackend : [error.message],
+          });
+          return;
+        }
+        console.error('Error inesperado en register:', error);
+        return;
       }
+      setErroresRegistro(erroresBackend);
     } finally {
       setLoading(false);
     }

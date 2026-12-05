@@ -9,11 +9,11 @@ import {
   Image,
   Modal,
   ActivityIndicator,
-  ToastAndroid,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DismissKeyboard from '../../components/DismissKeyboard';
+import ErrorBanner from '../../components/ErrorBanner';
 import { useColores, useEstilos } from '../../theme/ThemeContext';
 import crearStyles from './LoginScreen.styles';
 import useLogin from './useLogin';
@@ -22,11 +22,6 @@ export default function LoginScreen({ navigation }: any) {
   const pal = useColores();
   const styles = useEstilos(crearStyles);
   const login = useLogin(navigation);
-
-  if(login.erroresLogin.general.length > 0) {
-    const message: string = login.erroresLogin.general.join('\n');
-    ToastAndroid.showWithGravityAndOffset(message, 2500, ToastAndroid.BOTTOM, 0, 100);
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -57,6 +52,8 @@ export default function LoginScreen({ navigation }: any) {
             </View>
 
             <View style={styles.formContainer}>
+              <ErrorBanner messages={login.erroresLogin.general} />
+
               <TextInput
                 style={[styles.input, login.erroresLogin.email.length > 0 && styles.inputError]}
                 placeholder="Correo electrónico"
@@ -81,9 +78,6 @@ export default function LoginScreen({ navigation }: any) {
               {login.erroresLogin.password.length > 0 && (
                 <Text style={styles.fieldError}>{login.erroresLogin.password.join('\n')}</Text>
               )}
-              {/* {login.erroresLogin.general.length > 0 && (
-                <Text style={styles.formError}>{login.erroresLogin.general.join('\n')}</Text>
-              )} */}
             </View>
 
             <TouchableOpacity
@@ -233,9 +227,7 @@ export default function LoginScreen({ navigation }: any) {
                 </Text>
               </TouchableOpacity>
 
-              {login.erroresRegistro.general.length > 0 && (
-                <Text style={styles.formError}>{login.erroresRegistro.general.join('\n')}</Text>
-              )}
+              <ErrorBanner messages={login.erroresRegistro.general} />
 
               <TouchableOpacity
                 style={[

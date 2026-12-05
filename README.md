@@ -16,7 +16,7 @@ npx expo start
   - `(auth)/`: acceso y registro.
   - `(tabs)/`: Inicio y Perfil.
   - `(app)/`: flujos de salud que requieren sesión.
-- `src/screens/`: pantallas organizadas por función en carpetas con vista, hook, estilos y export `index.ts`. Las validaciones compartidas de autenticación y login se centralizan en `src/utils/authValidation.ts`. Los archivos raíz `HomeScreen.tsx` y `LoginScreen.tsx` se conservan temporalmente para el `App.tsx` legacy.
+- `src/screens/`: pantallas organizadas por función en carpetas con vista, hook, estilos y export `index.ts`. Las validaciones se organizan en `src/validations/`, con archivos separados para autenticación, login y registro. `src/api/errorMessages.ts` contiene utilidades compartidas para extraer mensajes de error del backend. Los archivos raíz `HomeScreen.tsx` y `LoginScreen.tsx` se conservan temporalmente para el `App.tsx` legacy.
 - `src/components/`: componentes reutilizables y adaptadores temporales para las pantallas existentes.
 - `src/hooks/`: estado compartido de autenticación.
 - `src/interfaces/`: contratos de objetos para solicitudes y respuestas de dominio/API.

@@ -85,14 +85,6 @@ const crearStyles = (pal: Paleta) => StyleSheet.create({
     marginTop: -11,
     marginBottom: 12,
   },
-  formError: {
-    alignSelf: 'stretch',
-    color: '#B42318',
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
   loginButton: {
     backgroundColor: '#7EBAE4',
     paddingVertical: 18,
