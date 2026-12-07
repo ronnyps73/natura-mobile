@@ -1,5 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { clienteHttp } from '../api/clienteHttp';
+import { Alert } from '../components/AlertaPersonalizada';
 import type { UserSession } from '../types/session';
 import { clearStoredSession, getStoredSession, saveStoredSession } from '../storage/session.storage';
 
@@ -18,6 +20,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<UserSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const sessionRef = useRef(session);
+  const cierreSesionEnCurso = useRef(false);
+
+  sessionRef.current = session;
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -50,6 +56,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setError(null);
   }, []);
+
+  useEffect(() => {
+    clienteHttp.configurar({
+      onSesionExpirada: async () => {
+        if (!sessionRef.current || cierreSesionEnCurso.current) return;
+        cierreSesionEnCurso.current = true;
+        try {
+          await endSession();
+          Alert.alert(
+            'Sesión finalizada',
+            'Tu sesión expiró. Inicia sesión nuevamente.',
+            [{ text: 'Aceptar' }]
+          );
+        } finally {
+          cierreSesionEnCurso.current = false;
+        }
+      },
+    });
+
+    return () => clienteHttp.configurar({});
+  }, [endSession]);
 
   const value = useMemo(
     () => ({ session, loading, error, refresh, startSession, endSession }),

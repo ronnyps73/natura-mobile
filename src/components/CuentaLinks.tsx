@@ -3,7 +3,8 @@
 // cerrar sesión y eliminar la cuenta. Google Play exige poder ver la política y eliminar
 // la cuenta desde la app.
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert, Linking, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Linking, ActivityIndicator } from 'react-native';
+import { Alert } from './AlertaPersonalizada';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { PRIVACY_URL } from '../config/legal';

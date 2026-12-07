@@ -25,8 +25,11 @@ export const authService = {
   url: `${API_URL}/auth`,
 
   async register(registerRequest: RegisterRequest): Promise<RegisterResponse> {
-    const response = await clienteHttp.post<RegisterResponse>('/auth/register', registerRequest);
-    console.log(response);
+    const response = await clienteHttp.post<RegisterResponse>(
+      '/auth/register',
+      registerRequest,
+      { auth: false }
+    );
     if (response.accessToken && response.usuario) {
       await storage.setMany([
         [STORAGE_KEYS.token, response.accessToken],
@@ -39,7 +42,11 @@ export const authService = {
 
   async login(email: string, password: string): Promise<DatosAutenticacion> {
     const request: LoginCredentials = { email, password };
-    const response = await clienteHttp.post<DatosAutenticacion>('/auth/login', request);
+    const response = await clienteHttp.post<DatosAutenticacion>(
+      '/auth/login',
+      request,
+      { auth: false }
+    );
     await storage.setMany([
       [STORAGE_KEYS.token, response.accessToken],
       [STORAGE_KEYS.usuario, JSON.stringify(response.usuario)],

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { habitsService } from '../../services/habitsService';
 import { armarListasDeHabitos } from '../../config/habitosPorDiagnostico';
 import { useCatalogo } from '../../services/catalogoService';

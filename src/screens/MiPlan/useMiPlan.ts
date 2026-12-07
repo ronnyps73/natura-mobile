@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { useFocusEffect } from '@react-navigation/native';
 import { iaService } from '../../services/iaService';
 import { datosPreviosDesdePlan, formatearFecha, tituloDePlan } from '../../utils/planes';

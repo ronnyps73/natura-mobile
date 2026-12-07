@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { diagnosticoService } from '../../services/diagnosticoService';
 
 export const NO_DIAGNOSIS_OPTION = 'No tengo diagn\u00f3stico / No s\u00e9';

@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { useFocusEffect } from '@react-navigation/native';
-import { pacienteService } from '../../services/pacienteService';
-import type { ActualizarPerfilRequest } from '../../services/pacienteService';
+import { calcularEdad, pacienteService } from '../../services/pacienteService';
+import type { PacienteRequest } from '../../interfaces/paciente.interface';
+import { ErrorApi } from '../../api/errores';
 
 export default function useProfileSetup(navigation: any) {
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
@@ -12,6 +14,7 @@ export default function useProfileSetup(navigation: any) {
   const [tienePerfilCompleto, setTienePerfilCompleto] = useState(false);
   const [nombre, setNombre] = useState('');
   const [edad, setEdad] = useState('');
+  const [fechaNacimiento, setFechaNacimiento] = useState('');
   const [peso, setPeso] = useState('');
   const [altura, setAltura] = useState('');
 
@@ -27,17 +30,17 @@ export default function useProfileSetup(navigation: any) {
     if (!silencioso) setIsLoading(true);
     try {
       const response = await pacienteService.getPerfil();
-
-      if (response.success && response.data) {
-        const perfil = response.data;
+      if (response) {
+        const perfil = response;
         setNombre(perfil.nombre || '');
-        setEdad(perfil.edad ? perfil.edad.toString() : '');
+        setFechaNacimiento(perfil.fechaNacimiento || '');
+        setEdad(calcularEdad(perfil.fechaNacimiento)?.toString() || '');
         setPeso(perfil.peso ? perfil.peso.toString() : '');
         setAltura(perfil.altura ? perfil.altura.toString() : '');
         setSelectedGender(perfil.genero ? perfil.genero.toUpperCase() : null);
 
         const tieneNombre = perfil.nombre && perfil.nombre.trim() !== '';
-        const tieneEdad = perfil.edad && perfil.edad > 0;
+        const tieneEdad = calcularEdad(perfil.fechaNacimiento) !== null;
         const tienePeso = perfil.peso && perfil.peso > 0;
         const tieneAltura = perfil.altura && perfil.altura > 0;
         const tieneGenero = perfil.genero && perfil.genero.trim() !== '';
@@ -48,7 +51,9 @@ export default function useProfileSetup(navigation: any) {
         setTienePerfilCompleto(false);
       }
     } catch (error) {
-      console.error('❌ Error al verificar perfil:', error);
+      if(error instanceof ErrorApi) {
+        console.error('❌ Error al verificar perfil:', { ...error, message: error.message });
+      }
       setTienePerfilCompleto(false);
     } finally {
       if (!silencioso) setIsLoading(false);
@@ -61,8 +66,14 @@ export default function useProfileSetup(navigation: any) {
   };
 
   const handleSaveProfile = async () => {
-    if (!nombre.trim() || !edad.trim() || !peso.trim() || !altura.trim()) {
+    if (!nombre.trim() || !fechaNacimiento.trim() || !peso.trim() || !altura.trim()) {
       Alert.alert('Datos incompletos', 'Por favor completa todos los campos');
+      return;
+    }
+
+    const edadCalculada = calcularEdad(fechaNacimiento);
+    if (edadCalculada === null || edadCalculada < 1 || edadCalculada > 120) {
+      Alert.alert('Fecha de nacimiento no válida', 'Ingrese una fecha válida.');
       return;
     }
 
@@ -73,24 +84,26 @@ export default function useProfileSetup(navigation: any) {
 
     setLoading(true);
     try {
-      const data: ActualizarPerfilRequest = {
+      const data: PacienteRequest = {
         nombre: nombre.trim(),
-        edad: parseInt(edad),
+        genero: selectedGender === 'MASCULINO' ? 'masculino' : 'femenino',
+        telefono: '',
+        direccion: '',
         peso: parseFloat(peso),
         altura: parseFloat(altura),
-        genero: selectedGender === 'MASCULINO' ? 'masculino' : 'femenino',
+        fechaNacimiento,
       };
 
       const response = await pacienteService.actualizarPerfil(data);
 
-      if (response.success) {
+      if (response) {
         Alert.alert('¡Excelente!', 'Datos guardados correctamente');
         Keyboard.dismiss();
         setModalVisible(false);
         setTienePerfilCompleto(true);
         navigation.navigate('HasDiagnosis');
       } else {
-        Alert.alert('Error', response.message || 'Error al guardar datos');
+        Alert.alert('Error', 'Error al guardar datos');
       }
     } catch (error) {
       console.error('❌ Error:', error);
@@ -114,7 +127,7 @@ export default function useProfileSetup(navigation: any) {
       return;
     }
 
-    if (!nombre.trim() || !edad.trim() || !peso.trim() || !altura.trim()) {
+    if (!nombre.trim() || !fechaNacimiento.trim() || !peso.trim() || !altura.trim()) {
       Alert.alert(
         'Datos incompletos',
         'Necesitamos tus datos físicos para continuar.',
@@ -137,6 +150,8 @@ export default function useProfileSetup(navigation: any) {
     setNombre,
     edad,
     setEdad,
+    fechaNacimiento,
+    setFechaNacimiento,
     peso,
     setPeso,
     altura,

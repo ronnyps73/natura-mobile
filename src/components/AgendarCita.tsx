@@ -3,7 +3,8 @@
 // mensaje ya escrito (plan y día). Se muestra en "Hoy" cuando el paciente se siente peor,
 // sigue igual desde la mitad del plan o terminó sin mejoría.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { Alert } from './AlertaPersonalizada';
 import { Ionicons } from '@expo/vector-icons';
 import { linkWhatsappCita, telefonoCitasFormateado } from '../config/contacto';
 

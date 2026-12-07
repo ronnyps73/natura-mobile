@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   cerrarPlan,

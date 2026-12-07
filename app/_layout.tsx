@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Stack, useRouter } from 'expo-router';
 import { ThemeProvider, useColores } from '../src/theme/ThemeContext';
 import { AuthProvider } from '../src/hooks/useAuth';
+import { AlertaHost } from '../src/components/AlertaPersonalizada';
 import { precargarCatalogo } from '../src/services/catalogoService';
 import { sincronizarRecordatorios } from '../src/services/planDiarioService';
 import { configurarRecordatorios, escucharToques } from '../src/services/recordatoriosService';
@@ -50,6 +51,7 @@ function AppLayout() {
       <View style={[styles.phone, { backgroundColor: pal.fondo }]}>
         <StatusBar style={tema} />
         <Stack screenOptions={{ headerShown: false }} />
+        <AlertaHost />
       </View>
     </View>
   );

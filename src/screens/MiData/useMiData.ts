@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { pacienteService } from '../../services/pacienteService';
+import { calcularEdad, pacienteService } from '../../services/pacienteService';
+import type { Paciente } from '../../interfaces/paciente.interface';
 import { STORAGE_KEYS } from '../../storage/keys';
 import { storage } from '../../storage/storage';
 import { useTema } from '../../theme/ThemeContext';
@@ -9,6 +10,7 @@ import { useTema } from '../../theme/ThemeContext';
 export type Formulario = {
   nombre: string;
   edad: string;
+  fechaNacimiento: string;
   peso: string;
   altura: string;
   genero: 'masculino' | 'femenino' | '';
@@ -20,6 +22,7 @@ export type Formulario = {
 const VACIO: Formulario = {
   nombre: '',
   edad: '',
+  fechaNacimiento: '',
   peso: '',
   altura: '',
   genero: '',
@@ -39,17 +42,19 @@ function numeroLimpio(valor: unknown): string {
     : '';
 }
 
-function desdePerfil(perfil: any): Formulario {
+function desdePerfil(perfil: Paciente): Formulario {
   const genero = texto(perfil?.genero).toLowerCase();
+  const edad = calcularEdad(perfil.fechaNacimiento);
   return {
     nombre: texto(perfil?.nombre),
-    edad: perfil?.edad ? String(perfil.edad) : '',
+    edad: edad === null ? '' : String(edad),
+    fechaNacimiento: texto(perfil?.fechaNacimiento),
     peso: numeroLimpio(perfil?.peso),
     altura: numeroLimpio(perfil?.altura),
     genero: genero === 'masculino' || genero === 'femenino' ? genero : '',
     alergias: texto(perfil?.alergias),
-    medicamentos: texto(perfil?.medicamentos_actuales),
-    enfermedades: texto(perfil?.enfermedades_cronicas),
+    medicamentos: texto(perfil?.medicamentosActuales),
+    enfermedades: texto(perfil?.enfermedadesCronicas),
   };
 }
 
@@ -76,13 +81,9 @@ export default function useMiData() {
     try {
       const usuario = await storage.get(STORAGE_KEYS.usuario);
       const respuesta = await pacienteService.getPerfil();
-      if (!respuesta?.success) {
-        throw new Error(respuesta?.message || 'No se pudo cargar su perfil.');
-      }
-
-      const perfil = respuesta.data || {};
+      const perfil = respuesta;
       const deUsuario = usuario ? JSON.parse(usuario) : {};
-      setCorreo(texto(perfil.email) || texto(deUsuario.email));
+      setCorreo(texto(perfil?.usuario?.email) || texto(deUsuario.email));
       const leidos = desdePerfil(perfil);
       setDatos(leidos);
       setFormulario(leidos);
@@ -105,15 +106,18 @@ export default function useMiData() {
   };
 
   const guardar = async () => {
-    const edad = parseInt(formulario.edad, 10);
     const peso = parseFloat(formulario.peso.replace(',', '.'));
     const altura = parseFloat(formulario.altura.replace(',', '.'));
+    const edad = calcularEdad(formulario.fechaNacimiento);
 
     if (!formulario.nombre.trim()) {
       return Alert.alert('Falta su nombre', 'Escriba su nombre completo.');
     }
-    if (!Number.isFinite(edad) || edad < 1 || edad > 120) {
-      return Alert.alert('Edad no válida', 'Escriba su edad en años (ej: 45).');
+    if (!formulario.fechaNacimiento.trim()) {
+      return Alert.alert('Falta la fecha', 'Escriba su fecha de nacimiento.');
+    }
+    if (edad === null || edad < 1 || edad > 120) {
+      return Alert.alert('Fecha no válida', 'Escriba una fecha de nacimiento válida.');
     }
     if (!Number.isFinite(peso) || peso < 1 || peso > 400) {
       return Alert.alert('Peso no válido', 'Escriba su peso en kilos (ej: 70.5).');
@@ -129,21 +133,18 @@ export default function useMiData() {
     try {
       const respuesta = await pacienteService.actualizarPerfil({
         nombre: formulario.nombre.trim(),
-        edad,
+        genero: formulario.genero,
+        telefono: '',
+        direccion: '',
         peso,
         altura,
-        genero: formulario.genero,
         alergias: formulario.alergias.trim(),
-        medicamentos_actuales: formulario.medicamentos.trim(),
-        enfermedades_cronicas: formulario.enfermedades.trim(),
+        medicamentosActuales: formulario.medicamentos.trim(),
+        enfermedadesCronicas: formulario.enfermedades.trim(),
+        fechaNacimiento: formulario.fechaNacimiento,
       });
-      if (!respuesta?.success) {
-        throw new Error(respuesta?.message || 'No se pudieron guardar sus datos.');
-      }
-
-      const guardado = respuesta.data?.paciente;
-      if (guardado) {
-        const leidos = desdePerfil(guardado);
+      if (respuesta) {
+        const leidos = desdePerfil(respuesta);
         setDatos(leidos);
         setFormulario(leidos);
       } else {

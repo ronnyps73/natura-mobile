@@ -9,12 +9,12 @@ import {
   TextInput,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { iaService } from '../services/iaService';
+import { Alert } from './AlertaPersonalizada';
 
 import { useColores, useEstilos } from '../theme/ThemeContext';
 import type { Paleta } from '../theme/paletas';

@@ -128,13 +128,12 @@ export default function ProfileSetupScreen({ navigation }: any) {
 
                 <View style={styles.row}>
                   <View style={[styles.inputGroup, styles.halfInput]}>
-                    <Text style={styles.label}>Edad (años)</Text>
+                    <Text style={styles.label}>Fecha de nacimiento</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="Ej: 26"
-                      keyboardType="numeric"
-                      value={profile.edad}
-                      onChangeText={profile.setEdad}
+                      placeholder="AAAA-MM-DD"
+                      value={profile.fechaNacimiento}
+                      onChangeText={profile.setFechaNacimiento}
                     />
                   </View>
 

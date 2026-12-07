@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import * as ImagePicker from 'expo-image-picker';
 import { laboratorioService } from '../../services/laboratorioService';
 import { archivoService } from '../../services/archivoService';

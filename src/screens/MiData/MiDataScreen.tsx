@@ -119,7 +119,7 @@ export default function MiDataScreen({ navigation, hideBottomBar = false }: any)
                 {campo('Nombre completo', 'nombre', { placeholder: 'Ej: Juan Pérez', maximo: 100 })}
                 <View style={styles.filaCampos}>
                   <View style={styles.mitad}>
-                    {campo('Edad (años)', 'edad', { placeholder: 'Ej: 45', numerico: true })}
+                    {campo('Fecha de nacimiento', 'fechaNacimiento', { placeholder: 'AAAA-MM-DD' })}
                   </View>
                   <View style={styles.mitad}>
                     {campo('Peso (kg)', 'peso', { placeholder: 'Ej: 70.5', numerico: true })}

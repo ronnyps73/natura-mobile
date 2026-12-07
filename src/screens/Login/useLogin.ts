@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, ToastAndroid } from 'react-native';
+import { Linking, ToastAndroid } from 'react-native';
 import { PRIVACY_URL, TERMS_URL, TERMS_VERSION } from '../../config/legal';
 import { authService } from '../../services/authService';
 import { useAuth } from '../../hooks/useAuth';
@@ -143,7 +143,7 @@ export default function useLogin(navigation: any) {
         const usuario = response.usuario;
         const pacienteId = usuario.paciente?.id;
         await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
-        Alert.alert('✅ Éxito', 'Cuenta creada correctamente');
+        ToastAndroid.show('Cuenta creada correctamente', 2500);
         setRegEmail('');
         setRegPassword('');
         setRegConfirmPassword('');

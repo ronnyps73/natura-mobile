@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../components/AlertaPersonalizada';
 import { mentalHealthService } from '../../services/mentalHealthService';
 import { useCatalogo } from '../../services/catalogoService';
 import {
