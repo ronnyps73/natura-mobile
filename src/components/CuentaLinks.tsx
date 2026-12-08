@@ -3,7 +3,7 @@
 // cerrar sesión y eliminar la cuenta. Google Play exige poder ver la política y eliminar
 // la cuenta desde la app.
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Linking, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Linking, ActivityIndicator, ToastAndroid } from 'react-native';
 import { Alert } from './AlertaPersonalizada';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -15,6 +15,7 @@ import { useAuth } from '../hooks/useAuth';
 
 import { useColores, useEstilos } from '../theme/ThemeContext';
 import type { Paleta } from '../theme/paletas';
+import { ErrorApi } from '../api/errores';
 export default function CuentaLinks() {
   const pal = useColores();
   const styles = useEstilos(crearStyles);
@@ -36,11 +37,29 @@ export default function CuentaLinks() {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: async () => {
-          // Los recordatorios del plan diario no deben seguir llegando sin sesión
-          // (el plan queda guardado para cuando vuelva a entrar con su cuenta)
-          await cancelarRecordatorios();
-          await endSession();
-          irAlInicio();
+          try {
+            await authService.logout();
+            // Los recordatorios del plan diario no deben seguir llegando sin sesión
+            // (el plan queda guardado para cuando vuelva a entrar con su cuenta)
+            await cancelarRecordatorios();
+            await endSession();
+            irAlInicio();
+            ToastAndroid.show('Sesión finalizada', 2500);
+          } catch (error) {
+            if(error instanceof ErrorApi){
+              console.error({...error, message: error.message });
+              Alert.alert(
+                'Error en cerrar sesión',
+                error.message
+              );
+              return;
+            }
+            Alert.alert(
+              'Error en cerrar sesión',
+              'No se pudo finalizar la sesión en el servidor. Error desconocido'
+            );
+            console.log(error);
+          }
         },
       },
     ]);

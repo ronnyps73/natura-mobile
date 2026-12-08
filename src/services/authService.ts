@@ -124,7 +124,7 @@ export const authService = {
   },
 
   // Cerrar sesión
-  async logout (): Promise<void> {
-    await storage.removeMany([STORAGE_KEYS.token, STORAGE_KEYS.usuario]);
+  async logout (): Promise<unknown> {
+    return clienteHttp.post('/auth/logout');
   },
 };
