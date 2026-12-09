@@ -29,7 +29,7 @@ export default function SessionGuard({ children }: SessionGuardProps) {
   }
 
   if (!session) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/" />;
   }
 
   return children;

@@ -100,31 +100,12 @@ export const authService = {
   },
 
   // Eliminar la cuenta y todos sus datos (requisito de Google Play)
-  async eliminarCuenta (): Promise<ApiResponse<unknown>> {
-    const token = await storage.get(STORAGE_KEYS.token);
-    const response = await fetch(`${this.url}/cuenta`, {
-      method: 'DELETE',
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-    const data = await response.json().catch(
-      (): ApiErrorResponse => ({})
-    ) as ApiResponse<unknown>;
-    if (!response.ok) {
-      throw new Error(data.message || 'No se pudo eliminar la cuenta');
-    }
-    await storage.removeMany([
-      STORAGE_KEYS.token,
-      STORAGE_KEYS.usuario,
-      STORAGE_KEYS.pacienteId,
-    ]);
-    return data;
+  async eliminarCuenta (): Promise<void> {
+    return await clienteHttp.delete('/auth/delete-account');
   },
 
   // Cerrar sesión
   async logout (): Promise<unknown> {
-    return clienteHttp.post('/auth/logout');
+    return await clienteHttp.post('/auth/logout');
   },
 };

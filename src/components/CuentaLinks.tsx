@@ -22,7 +22,6 @@ export default function CuentaLinks() {
   const router = useRouter();
   const { endSession } = useAuth();
   const [eliminando, setEliminando] = useState(false);
-  const irAlInicio = () => router.replace('/');
 
   const abrirPrivacidad = () => {
     Linking.openURL(PRIVACY_URL).catch(() =>
@@ -43,7 +42,6 @@ export default function CuentaLinks() {
             // (el plan queda guardado para cuando vuelva a entrar con su cuenta)
             await cancelarRecordatorios();
             await endSession();
-            irAlInicio();
             ToastAndroid.show('Sesión finalizada', 2500);
           } catch (error) {
             if(error instanceof ErrorApi){
@@ -69,13 +67,12 @@ export default function CuentaLinks() {
     setEliminando(true);
     try {
       const clave = await claveDeUsuario();
-      await authService.eliminarCuenta();
-      await endSession();
+      const response = await authService.eliminarCuenta();
       // También el plan diario guardado en este teléfono y sus recordatorios
       await borrarPlanDiario(clave);
       await cancelarRecordatorios();
-      Alert.alert('Cuenta eliminada', 'Tu cuenta y tus datos fueron eliminados.');
-      irAlInicio();
+      await endSession();
+      ToastAndroid.show('Tu cuenta y tus datos fueron eliminados.', 2500)
     } catch (error: any) {
       Alert.alert('No se pudo eliminar la cuenta', error?.message || 'Intenta de nuevo en unos minutos.');
     } finally {
