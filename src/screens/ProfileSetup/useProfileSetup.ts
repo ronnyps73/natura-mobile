@@ -3,8 +3,9 @@ import { Keyboard } from 'react-native';
 import { Alert } from '../../components/AlertaPersonalizada';
 import { useFocusEffect } from '@react-navigation/native';
 import { calcularEdad, pacienteService } from '../../services/pacienteService';
-import type { PacienteRequest } from '../../interfaces/paciente.interface';
+import type { UpdatePacienteRequest } from '../../interfaces/api';
 import { ErrorApi } from '../../api/errores';
+import { authService } from '../../services/authService';
 
 export default function useProfileSetup(navigation: any) {
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export default function useProfileSetup(navigation: any) {
     if (!silencioso) setIsLoading(true);
     try {
       const response = await pacienteService.getPerfil();
+      const token = authService.getToken();
       if (response) {
         const perfil = response;
         setNombre(perfil.nombre || '');
@@ -84,7 +86,7 @@ export default function useProfileSetup(navigation: any) {
 
     setLoading(true);
     try {
-      const data: PacienteRequest = {
+      const data: UpdatePacienteRequest = {
         nombre: nombre.trim(),
         genero: selectedGender === 'MASCULINO' ? 'masculino' : 'femenino',
         telefono: '',

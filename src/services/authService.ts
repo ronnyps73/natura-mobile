@@ -2,56 +2,58 @@ import { API_URL } from '../config/api';
 import type { ApiErrorResponse, ApiResponse } from '../types/api';
 import { STORAGE_KEYS } from '../storage/keys';
 import { storage } from '../storage/storage';
-import type {
-  DatosAutenticacion,
-  RegisterRequest,
-  RegisterResponse,
-  RespuestaAutenticacion,
-  LoginCredentials,
-  SolicitudLoginGoogle,
-  UsuarioAutenticado,
-} from '../interfaces/auth.interface';
+// import type {
+//   DatosAutenticacion,
+//   RegisterRequest,
+//   RegisterResponse,
+//   RespuestaAutenticacion,
+//   LoginCredentials,
+//   SolicitudLoginGoogle,
+//   UsuarioAutenticado,
+// } from '../interfaces/auth.interface';
 import { clienteHttp } from '../api/clienteHttp';
+import { ApiSuccessResponse, AuthResponse, LoginRequest, RegisterRequest, UsuarioResponse } from '../interfaces/api';
 
-const esDatosAutenticacion = (data: unknown): data is DatosAutenticacion =>
-  typeof data === 'object' &&
-  data !== null &&
-  typeof (data as any).accessToken === 'string' &&
-  typeof (data as any).usuario === 'object';
+// const esDatosAutenticacion = (data: unknown): data is DatosAutenticacion =>
+//   typeof data === 'object' &&
+//   data !== null &&
+//   typeof (data as any).accessToken === 'string' &&
+//   typeof (data as any).usuario === 'object';
 
 // LOG PARA VERIFICAR LA URL EN EL APK
 
 export const authService = {
   url: `${API_URL}/auth`,
 
-  async register(registerRequest: RegisterRequest): Promise<RegisterResponse> {
-    const response = await clienteHttp.post<RegisterResponse>(
+  async register(registerRequest: RegisterRequest): Promise<AuthResponse> {
+    const response = await clienteHttp.post<ApiSuccessResponse<AuthResponse>>(
       '/auth/register',
       registerRequest,
       { auth: false }
     );
-    if (response.accessToken && response.usuario) {
+    const data = response.data;
+    if (data.accessToken && data.usuario) {
       await storage.setMany([
-        [STORAGE_KEYS.token, response.accessToken],
-        [STORAGE_KEYS.usuario, JSON.stringify(response.usuario)],
+        [STORAGE_KEYS.token, data.accessToken],
+        [STORAGE_KEYS.usuario, JSON.stringify(data.usuario)],
       ]);
     }
-    
-    return response;
+    return data;
   },
 
-  async login(email: string, password: string): Promise<DatosAutenticacion> {
-    const request: LoginCredentials = { email, password };
-    const response = await clienteHttp.post<DatosAutenticacion>(
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const request: LoginRequest = { email, password };
+    const response = await clienteHttp.post<ApiSuccessResponse<AuthResponse>>(
       '/auth/login',
       request,
       { auth: false }
     );
+    const data = response.data;
     await storage.setMany([
-      [STORAGE_KEYS.token, response.accessToken],
-      [STORAGE_KEYS.usuario, JSON.stringify(response.usuario)],
+      [STORAGE_KEYS.token, data.accessToken],
+      [STORAGE_KEYS.usuario, JSON.stringify(data.usuario)],
     ]);
-    return response;
+    return data;
   },
 
   // async loginGoogle(
@@ -94,9 +96,9 @@ export const authService = {
   },
 
   // Obtener usuario guardado
-  async getUser (): Promise<UsuarioAutenticado | null> {
+  async getUser (): Promise<UsuarioResponse | null> {
     const user = await storage.get(STORAGE_KEYS.usuario);
-    return user ? JSON.parse(user) as UsuarioAutenticado : null;
+    return user ? JSON.parse(user) as UsuarioResponse : null;
   },
 
   // Eliminar la cuenta y todos sus datos (requisito de Google Play)

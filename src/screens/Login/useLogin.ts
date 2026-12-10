@@ -6,7 +6,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useRouter } from 'expo-router';
 import { ErrorApi } from '../../api/errores';
 import { extraerMensajesBackend } from '../../api/errorMessages';
-import type { RegisterRequest, RegisterResponse } from '../../interfaces/auth.interface';
 import {
   erroresAuthVacios,
   normalizarErroresAuth,
@@ -21,6 +20,7 @@ import {
 } from '../../validations/login.validation';
 import type { ErroresLogin } from '../../validations/login.validation';
 import { erroresRegistroDesdeBackend, validarRegistro } from '../../validations/register.validation';
+import { AuthResponse, RegisterRequest } from '../../interfaces/api';
 
 export default function useLogin(navigation: any) {
   const { startSession } = useAuth();
@@ -85,7 +85,7 @@ export default function useLogin(navigation: any) {
       const response = await authService.login(email, password);
       if (response.accessToken && response.usuario) {
         const usuario = response.usuario;
-        const pacienteId = usuario?.pacienteId;
+        const pacienteId = usuario.paciente ? usuario.paciente.id : -1;
         await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
         ToastAndroid.show('Login exitoso', 2500);
         router.replace('/(app)/ProfileSetup');
@@ -137,7 +137,7 @@ export default function useLogin(navigation: any) {
         aceptoDatosSalud: aceptaDatosSalud,
         versionTerminos: TERMS_VERSION,
       };
-      const response: RegisterResponse = await authService.register(registerRequest);
+      const response: AuthResponse = await authService.register(registerRequest);
 
       if (response.accessToken && response.usuario) {
         const usuario = response.usuario;

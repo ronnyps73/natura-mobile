@@ -1,6 +1,10 @@
 // src/services/pacienteService.ts
 import { clienteHttp } from '../api/clienteHttp';
-import type { Paciente, PacienteRequest } from '../interfaces/paciente.interface';
+import type {
+  ApiSuccessResponse,
+  PacienteResponse,
+  UpdatePacienteRequest,
+} from '../interfaces/api';
 
 export function calcularEdad(fechaNacimiento?: string | null): number | null {
   if (!fechaNacimiento) return null;
@@ -27,14 +31,19 @@ export function calcularEdad(fechaNacimiento?: string | null): number | null {
 
 export const pacienteService = {
   // ✅ Obtener perfil del paciente
-  getPerfil: async (): Promise<Paciente> =>
-    clienteHttp.get<Paciente>('/pacientes/me', { auth: true }),
+  getPerfil: async (): Promise<PacienteResponse> => {
+    const response = await clienteHttp.get<ApiSuccessResponse<PacienteResponse>>('/pacientes/me', { auth: true });
+    return response.data;
+  },
 
   // ✅ Actualizar perfil del paciente
-  actualizarPerfil: async (
-    data: PacienteRequest
-  ): Promise<Paciente> => {
-    return clienteHttp.put<Paciente>('/pacientes/perfil', data);
+  actualizarPerfil: async (data: UpdatePacienteRequest): Promise<PacienteResponse> => {
+    const response = await clienteHttp.patch<ApiSuccessResponse<PacienteResponse>>(
+      '/pacientes/me', 
+      data,
+      { auth: true }
+    );
+    return response.data;
   },
 
   // ✅ Obtener estadísticas
