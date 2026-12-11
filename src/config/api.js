@@ -58,9 +58,9 @@ const getBaseUrl = () => {
 };
 
 const API_URL = getBaseUrl();
+const SERVER_URL = "http://10.0.3.2:3000";
 
-
-export { API_URL };
+export { API_URL, SERVER_URL };
 
 // ... el resto del código igual
 
