@@ -11,7 +11,7 @@ import { ThemeProvider, useColores } from './src/theme/ThemeContext';
 // Importamos nuestras pantallas
 // import HomeScreen from './src/screens/HomeScreen';
 // import LoginScreen from './src/screens/LoginScreen'; // <-- NUEVA PANTALLA
-import ProfileSetupScreen from './src/screens/ProfileSetup';
+import Consultations from './src/screens/Consultations';
 import HasDiagnosisScreen from './src/screens/HasDiagnosis';
 import SelectDiagnosisScreen from './src/screens/SelectDiagnosis';
 import HasSymptomsScreen from './src/screens/HasSymptoms';
@@ -99,7 +99,7 @@ function Aplicacion() {
       <Stack.Navigator id="legacy-root" screenOptions={{ headerShown: false }}>
         {/* <Stack.Screen name="Home" component={HomeScreen} /> */}
         {/* <Stack.Screen name="Login" component={LoginScreen} /> */}
-        <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
+        <Stack.Screen name="Consultations" component={Consultations} />
         <Stack.Screen name="HasDiagnosis" component={HasDiagnosisScreen} />
         <Stack.Screen name="SelectDiagnosis" component={SelectDiagnosisScreen} />
         <Stack.Screen name="HasSymptoms" component={HasSymptomsScreen} />

@@ -149,7 +149,7 @@ export default function MiPlanScreen({ navigation }: any) {
             </Text>
             <TouchableOpacity
               style={styles.botonPrincipal}
-              onPress={() => navigation.navigate('ProfileSetup', undefined, { pop: true })}
+              onPress={() => navigation.navigate('Consultations', undefined, { pop: true })}
             >
               <Text style={styles.botonPrincipalTexto}>INICIAR UNA CONSULTA</Text>
             </TouchableOpacity>

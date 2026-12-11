@@ -49,7 +49,7 @@ export default function useHome(navigation: any) {
   const iniciarConsulta = useCallback(() => {
     if (authLoading || hasNavigated.current) return;
     hasNavigated.current = true;
-    navigation.navigate(session ? 'ProfileSetup' : 'Login');
+    navigation.navigate(session ? 'Consultations' : 'Login');
     if (IS_WEB) setTimeout(() => { hasNavigated.current = false; }, 500);
   }, [authLoading, navigation, session]);
 

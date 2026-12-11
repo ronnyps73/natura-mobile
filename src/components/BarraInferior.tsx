@@ -1,6 +1,6 @@
 // src/components/BarraInferior.tsx
 // Barra de abajo con las secciones principales: Consulta, Mi plan y Mi data.
-// Se muestra en ProfileSetupScreen (Consulta), MiPlanScreen, HoyScreen y MiDataScreen.
+// Se muestra en Consultations (Consulta), MiPlanScreen, HoyScreen y MiDataScreen.
 import React, { useContext } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,7 +18,7 @@ const PESTANAS: {
   icono: keyof typeof Ionicons.glyphMap;
   iconoActivo: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { clave: 'consulta', ruta: 'ProfileSetup', texto: 'Consulta', icono: 'add-circle-outline', iconoActivo: 'add-circle' },
+  { clave: 'consulta', ruta: 'Consultations', texto: 'Consulta', icono: 'add-circle-outline', iconoActivo: 'add-circle' },
   { clave: 'plan', ruta: 'MiPlan', texto: 'Mi plan', icono: 'clipboard-outline', iconoActivo: 'clipboard' },
   { clave: 'data', ruta: 'MiData', texto: 'Mi data', icono: 'person-circle-outline', iconoActivo: 'person-circle' },
 ];

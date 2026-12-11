@@ -88,7 +88,7 @@ export default function useLogin(navigation: any) {
         const pacienteId = usuario.paciente ? usuario.paciente.id : -1;
         await startSession(response.accessToken, pacienteId ? String(pacienteId) : null, usuario);
         ToastAndroid.show('Login exitoso', 2500);
-        router.replace('/(app)/ProfileSetup');
+        router.replace('/(app)/Consultations');
       } else {
         setErroresLogin(erroresLoginDesdeMensajes(['Información de autenticación incompleta']));
       }
@@ -151,7 +151,7 @@ export default function useLogin(navigation: any) {
         setAceptaDatosSalud(false);
         setErroresRegistro(erroresAuthVacios());
         setRegisterModalVisible(false);
-        router.replace('/(app)/ProfileSetup');
+        router.replace('/(app)/Consultations');
       } else {
         setErroresRegistro(
           traducirErroresAuth(normalizarErroresAuth(['Error al registrar']))

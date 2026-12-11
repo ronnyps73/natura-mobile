@@ -146,8 +146,8 @@ export default function HoyScreen({ navigation }: any) {
           )}
           {r === 'poco' && botonPrincipal('REPETIR ESTE PLAN', repetir)}
           {r === 'bien'
-            ? botonPrincipal('HACER UNA NUEVA CONSULTA', () => irA('ProfileSetup'))
-            : botonSecundario('Hacer una nueva consulta', () => irA('ProfileSetup'))}
+            ? botonPrincipal('HACER UNA NUEVA CONSULTA', () => irA('Consultations'))
+            : botonSecundario('Hacer una nueva consulta', () => irA('Consultations'))}
           {botonSecundario('Ver Mi plan', () => irA('MiPlan'))}
         </View>
       </ScrollView>

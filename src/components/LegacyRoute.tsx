@@ -34,10 +34,10 @@ export function createLegacyRoute(
                 return router.navigate('/');
               }
               if (route.name === 'login') {
-                if (name === 'ProfileSetup') return router.replace('/(app)/ProfileSetup');
+                if (name === 'Consultations') return router.replace('/(app)/Consultations');
               }
               if (route.name === 'index' || route.name === 'home' || route.name === 'profile') {
-                if (name === 'ProfileSetup') return router.navigate('/(app)/ProfileSetup');
+                if (name === 'Consultations') return router.navigate('/(app)/Consultations');
                 if (name === 'Hoy') return router.navigate('/(app)/Hoy');
               }
               return target.navigate(name, params, options);
