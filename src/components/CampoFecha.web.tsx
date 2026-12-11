@@ -1,6 +1,6 @@
 import React from 'react';
 import { TextInput } from 'react-native';
-import { useColores } from '../../../theme/ThemeContext';
+import { useColores } from '../theme/ThemeContext';
 
 type CampoFechaProps = {
   value: string;

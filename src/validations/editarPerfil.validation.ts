@@ -46,14 +46,14 @@ export function validarEditarPerfil(datos: UpdatePacienteRequest): ErroresEditar
 
   if (datos.peso === undefined) {
     errores.peso.push('Ingresa tu peso.');
-  } else if (!Number.isFinite(datos.peso) || datos.peso < 1 || datos.peso > 400) {
-    errores.peso.push('Ingresa un peso entre 1 y 400 kg.');
+  } else if (!Number.isFinite(datos.peso) || datos.peso < 1 || datos.peso > 500) {
+    errores.peso.push('Ingresa un peso entre 1 y 500 kg.');
   }
 
   if (datos.altura === undefined) {
     errores.altura.push('Ingresa tu altura.');
-  } else if (!Number.isFinite(datos.altura) || datos.altura < 50 || datos.altura > 250) {
-    errores.altura.push('Ingresa una altura entre 50 y 250 cm.');
+  } else if (!Number.isFinite(datos.altura) || datos.altura < 30 || datos.altura > 272) {
+    errores.altura.push('Ingresa una altura entre 30 y 272 cm.');
   }
 
   if (!datos.genero) errores.genero.push('Selecciona tu género.');

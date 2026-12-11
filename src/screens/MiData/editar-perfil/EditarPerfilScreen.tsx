@@ -16,7 +16,7 @@ import { useColores, useEstilos } from '../../../theme/ThemeContext';
 import crearStyles from '../MiDataScreen.styles';
 import useEditarPerfil from './useEditarPerfil';
 import type { CampoEditablePerfil } from '../../../validations/editarPerfil.validation';
-import CampoFecha from './CampoFecha';
+import CampoFecha from '../../../components/CampoFecha';
 
 export default function EditarPerfilScreen() {
   const pal = useColores();

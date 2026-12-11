@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { useColores } from '../../../theme/ThemeContext';
+import { useColores } from '../theme/ThemeContext';
 
 type CampoFechaProps = {
   value: string;
