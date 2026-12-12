@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import CampoFecha from '../../../components/CampoFecha';
 import DismissKeyboard from '../../../components/DismissKeyboard';
+import ErrorBanner from '../../../components/ErrorBanner';
 import { useColores, useEstilos } from '../../../theme/ThemeContext';
 import type { UpdatePacienteRequest } from '../../../interfaces/api';
 import crearStyles from './DataModal.styles';
@@ -21,16 +22,18 @@ interface DataModalProps {
   visible: boolean;
   paciente: UpdatePacienteRequest;
   setVisible: (visible: boolean) => void;
+  onProfileSaved: () => Promise<void>;
 }
 
 export default function DataModal({
   visible,
   paciente,
   setVisible,
+  onProfileSaved,
 }: DataModalProps) {
   const pal = useColores();
   const styles = useEstilos(crearStyles);
-  const dataModal = useDataModal(paciente, setVisible);
+  const dataModal = useDataModal(paciente, setVisible, onProfileSaved);
 
   return (
     <Modal
@@ -58,6 +61,7 @@ export default function DataModal({
             ) : null}
 
             <View style={{ width: '100%' }}>
+              <ErrorBanner messages={dataModal.errores.general} />
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Nombre completo</Text>
                 <TextInput

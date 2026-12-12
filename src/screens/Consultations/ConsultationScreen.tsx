@@ -80,6 +80,7 @@ export default function ConsultationScreen({ navigation }: any) {
         visible={profile.visible && !profile.isLoadingData}
         paciente={profile.paciente}
         setVisible={profile.setVisible}
+        onProfileSaved={profile.loadProfile}
       />
 
       {profile.isLoadingData && (

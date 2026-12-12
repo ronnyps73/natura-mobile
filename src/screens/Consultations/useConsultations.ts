@@ -92,6 +92,7 @@ export default function useConsultations(navigation: any) {
     setVisible,
     paciente,
     isCompleteProfile,
+    loadProfile,
     handleGenderSelect,
     handleContinue,
   };

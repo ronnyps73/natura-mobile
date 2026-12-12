@@ -1,3 +1,5 @@
+import { ErrorApi } from '../api/errores';
+import { extraerMensajesBackend } from '../api/errorMessages';
 import type { UpdatePacienteRequest } from '../interfaces/api';
 import { calcularEdad } from '../services/pacienteService';
 
@@ -10,7 +12,9 @@ export interface PacienteForm {
 }
 
 export type CampoTextoPacienteForm = Exclude<keyof PacienteForm, 'genero'>;
-export type ErroresPacienteForm = Record<keyof PacienteForm, string[]>;
+export type ErroresPacienteForm = Record<keyof PacienteForm, string[]> & {
+  general: string[];
+};
 
 export const erroresPacienteFormVacios = (): ErroresPacienteForm => ({
   nombre: [],
@@ -18,6 +22,7 @@ export const erroresPacienteFormVacios = (): ErroresPacienteForm => ({
   fechaNacimiento: [],
   peso: [],
   altura: [],
+  general: [],
 });
 
 export function validarPacienteForm(datos: PacienteForm): ErroresPacienteForm | null {
@@ -49,4 +54,48 @@ export function validarPacienteForm(datos: PacienteForm): ErroresPacienteForm | 
   if (!datos.genero) errores.genero.push('Selecciona tu género.');
 
   return Object.values(errores).some((mensajes) => mensajes.length > 0) ? errores : null;
+}
+
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function campoDesdeMensaje(mensaje: string): keyof PacienteForm | null {
+  const texto = normalizar(mensaje);
+
+  if (
+    texto.includes('fechanacimiento') ||
+    texto.includes('fecha de nacimiento') ||
+    texto.includes('birth date')
+  ) {
+    return 'fechaNacimiento';
+  }
+  if (texto.includes('peso') || texto.includes('weight')) return 'peso';
+  if (texto.includes('altura') || texto.includes('height')) return 'altura';
+  if (texto.includes('genero') || texto.includes('gender')) return 'genero';
+  if (texto.includes('nombre') || texto.includes('name')) return 'nombre';
+
+  return null;
+}
+
+export function erroresPacienteFormDesdeBackend(error: unknown): ErroresPacienteForm | null {
+  if (!(error instanceof ErrorApi) || (error.status !== 400 && error.status !== 422)) {
+    return null;
+  }
+
+  const errores = erroresPacienteFormVacios();
+  const mensajes = extraerMensajesBackend(error.detalles);
+
+  if (mensajes.length === 0) {
+    errores.general.push(error.message);
+    return errores;
+  }
+
+  for (const mensaje of mensajes) {
+    const campo = campoDesdeMensaje(mensaje);
+    if (campo) errores[campo].push(mensaje);
+    else errores.general.push(mensaje);
+  }
+
+  return errores;
 }

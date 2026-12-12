@@ -6,6 +6,7 @@ import { ErrorApi } from '../../../api/errores';
 import type { UpdatePacienteRequest } from '../../../interfaces/api';
 import { pacienteService } from '../../../services/pacienteService';
 import {
+  erroresPacienteFormDesdeBackend,
   erroresPacienteFormVacios,
   validarPacienteForm,
 } from '../../../validations/consultations.validation';
@@ -25,7 +26,8 @@ const crearPacienteForm = (paciente: UpdatePacienteRequest): PacienteForm => ({
 
 export default function useDataModal(
   pacienteInicial: UpdatePacienteRequest,
-  setVisible: (visible: boolean) => void
+  setVisible: (visible: boolean) => void,
+  onProfileSaved: () => Promise<void>
 ) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const [pacienteForm, setPacienteForm] = useState<PacienteForm>(() =>
@@ -46,7 +48,7 @@ export default function useDataModal(
 
   const cambiar = (campo: CampoTextoPacienteForm, valor: string) => {
     setPacienteForm((actual) => ({ ...actual, [campo]: valor }));
-    setErrores((actuales) => ({ ...actuales, [campo]: [] }));
+    setErrores((actuales) => ({ ...actuales, [campo]: [], general: [] }));
   };
 
   const handleSaveProfile = async () => {
@@ -69,20 +71,28 @@ export default function useDataModal(
 
       const response = await pacienteService.actualizarPerfil(data);
       if (response) {
-        Alert.alert('Datos guardados', 'Puede continuar con su diagnóstico');
         Keyboard.dismiss();
         onClose();
+        await onProfileSaved();
+        Alert.alert('Datos guardados', 'Puede continuar con su diagnóstico');
       } else {
         Alert.alert('Error', 'Error al guardar datos');
       }
     } catch (error) {
+      const erroresBackend = erroresPacienteFormDesdeBackend(error);
+      if (erroresBackend) {
+        setErrores(erroresBackend);
+        return;
+      }
       if (error instanceof ErrorApi) {
         console.error('Error al guardar perfil:', { ...error, message: error.message });
-        Alert.alert('Error', error.message);
-      } else {
-        console.error('Error:', error);
-        Alert.alert('Error', 'Ocurrio un error inesperado. Inténtalo nuevamente.');
+        setErrores({
+          ...erroresPacienteFormVacios(),
+          general: [error.message],
+        });
+        return;
       }
+      console.error('Error inesperado:', error);
     } finally {
       setLoading(false);
     }
